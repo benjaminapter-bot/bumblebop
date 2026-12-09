@@ -425,6 +425,8 @@ export function WorldView() {
     let drag = 0;
     let lastX = 0;
     let lastY = 0;
+    let camReady = false;
+    const camPos = { x: 0, y: 0, z: 0 };
     const aim = (dx: number, dy: number) => {
       const sens = settingsRef.current.sensitivity;
       const invert = settingsRef.current.invertY ? -1 : 1;
@@ -517,7 +519,7 @@ export function WorldView() {
       if (closeTalk && bind.talk === bind.strafeRightAlt && keys.current[bind.talk]) strafe = Math.max(-1, strafe - 1);
       const orbiting = buttons.current.left && !buttons.current.right;
       if (steer) pose.current.yaw = cam.current.yaw;
-      else if (!orbiting) cam.current.yaw += (pose.current.yaw - cam.current.yaw) * Math.min(1, dt * 6);
+      else if (!orbiting) cam.current.yaw = approachAngle(cam.current.yaw, pose.current.yaw, 1 - Math.exp(-2.4 * dt));
       const dodge = dodgeEdge.current > 0;
       if (dodge) dodgeLatch.current = true;
       dodgeEdge.current = 0;
@@ -701,11 +703,23 @@ export function WorldView() {
       });
       const dist = cam.current.dist;
       const pitch = cam.current.pitch;
-      view.camera.position.set(
-        focusX - Math.sin(cam.current.yaw) * dist * Math.cos(pitch),
-        feet + 1.35 + Math.sin(pitch) * dist,
-        focusZ - Math.cos(cam.current.yaw) * dist * Math.cos(pitch),
-      );
+      const desired = {
+        x: focusX - Math.sin(cam.current.yaw) * dist * Math.cos(pitch),
+        y: feet + 1.35 + Math.sin(pitch) * dist,
+        z: focusZ - Math.cos(cam.current.yaw) * dist * Math.cos(pitch),
+      };
+      if (!camReady) {
+        camPos.x = desired.x;
+        camPos.y = desired.y;
+        camPos.z = desired.z;
+        camReady = true;
+      } else {
+        const glide = 1 - Math.exp(-8 * dt);
+        camPos.x += (desired.x - camPos.x) * glide;
+        camPos.y += (desired.y - camPos.y) * glide;
+        camPos.z += (desired.z - camPos.z) * glide;
+      }
+      view.camera.position.set(camPos.x, camPos.y, camPos.z);
       view.camera.lookAt(focusX, feet + 1.05, focusZ);
       const seen = new Set<string>();
       for (const peer of peersRef.current) {
@@ -752,9 +766,14 @@ export function WorldView() {
         const emoteBubble = peer.emote ? EMOTE_BY_ID[peer.emote]?.bubble : undefined;
         project(peer.id, peer.name, peer.x * WORLD_SCALE, (peer.h ?? 0) + GROUND_Y + 1.85, peer.y * WORLD_SCALE, blockedRef.current.includes(peer.id) ? undefined : said(peer.name, emoteBubble));
       }
-      for (const spot of ACTORS) {
+      const nearActors = ACTORS
+        .map((spot) => ({ spot, distance: Math.hypot(spot.x - pose.current.x, spot.y - pose.current.z) }))
+        .filter((row) => row.distance < 64)
+        .sort((a, b) => a.distance - b.distance)
+        .slice(0, 3);
+      for (const { spot } of nearActors) {
         const mesh = npcs.get(spot.id);
-        if (mesh && Math.hypot(spot.x - pose.current.x, spot.y - pose.current.z) < 120) project(spot.id, spot.name, mesh.position.x, GROUND_Y + 1.85, mesh.position.z, undefined, markerRef.current[spot.id]);
+        if (mesh) project(spot.id, spot.name, mesh.position.x, GROUND_Y + 1.85, mesh.position.z, undefined, markerRef.current[spot.id]);
       }
       for (const helper of helpers) {
         const mesh = helper.bee.visible ? helper.bee : helper.blob.visible ? helper.blob : null;
@@ -778,7 +797,7 @@ export function WorldView() {
             void reportBadge(character.id, { type: "place", id: region.id });
           }
         }
-        setPlates(nextPlates);
+        setPlates(settleLabels(nextPlates, canvas.clientWidth, canvas.clientHeight));
         setDodgeCd(pose.current.dodgeCd);
         const stamp = performance.now();
         setCds(cdUntil.current.map((until) => Math.max(0, (until - stamp) / 800)));
@@ -1306,6 +1325,64 @@ function openQuest(spot: ActorSpot, game: ReturnType<typeof useGame>) {
     ?? quests.find((quest) => questStatus(scholar, quest) === "available")
     ?? quests.find((quest) => questStatus(scholar, quest) === "complete");
   if (next) game.beginStudy(next.id);
+}
+
+function approachAngle(current: number, target: number, amount: number) {
+  const delta = Math.atan2(Math.sin(target - current), Math.cos(target - current));
+  return current + delta * amount;
+}
+
+function settleLabels(
+  plates: { id: string; name: string; x: number; y: number; bubble?: string; mark?: string }[],
+  width: number,
+  height: number,
+) {
+  const rows = plates.map((plate) => ({ ...plate }));
+  const floor = Math.max(36, height - 86);
+  for (const plate of rows) {
+    plate.x = Math.max(56, Math.min(Math.max(56, width - 56), plate.x));
+    plate.y = Math.max(8, Math.min(floor, plate.y));
+  }
+  for (let pass = 0; pass < 8; pass += 1) {
+    for (let i = 0; i < rows.length; i += 1) {
+      for (let j = i + 1; j < rows.length; j += 1) {
+        const a = rows[i];
+        const b = rows[j];
+        const dx = a.x - b.x;
+        const dy = a.y - b.y;
+        if (Math.abs(dx) < 120 && Math.abs(dy) < 36) {
+          const pushY = (36 - Math.abs(dy)) / 2 + 6;
+          const pushX = (120 - Math.abs(dx)) / 5;
+          if (a.y <= b.y) {
+            a.y -= pushY;
+            b.y += pushY;
+          } else {
+            b.y -= pushY;
+            a.y += pushY;
+          }
+          if (dx <= 0) {
+            a.x -= pushX;
+            b.x += pushX;
+          } else {
+            b.x -= pushX;
+            a.x += pushX;
+          }
+          a.x = Math.max(56, Math.min(Math.max(56, width - 56), a.x));
+          b.x = Math.max(56, Math.min(Math.max(56, width - 56), b.x));
+          a.y = Math.max(8, Math.min(floor, a.y));
+          b.y = Math.max(8, Math.min(floor, b.y));
+        }
+      }
+    }
+  }
+  return rows.filter((plate) => {
+    if (plate.id === "self") return true;
+    const phone = width < 700;
+    const hint = phone ? { x: 0, y: height - 290, w: 190, h: 170 } : { x: 0, y: 96, w: 230, h: 150 };
+    const notes = phone ? { x: width - 168, y: 70, w: 168, h: 130 } : { x: width - 250, y: 0, w: 250, h: 150 };
+    const covered = (box: { x: number; y: number; w: number; h: number }) => plate.x > box.x && plate.x < box.x + box.w && plate.y > box.y && plate.y < box.y + box.h;
+    return !covered(hint) && !covered(notes);
+  });
 }
 
 function facingFromYaw(yaw: number): "up" | "down" | "left" | "right" {
