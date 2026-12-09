@@ -1,0 +1,40 @@
+{
+  "name": "scholars-realm",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -n web,game \"vite --host 0.0.0.0 --port 5173\" \"tsx watch server/index.ts\"",
+    "start": "NODE_ENV=production tsx server/index.ts",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 4173",
+    "validate": "tsx scripts/validate.ts",
+    "test": "tsx src/game/logic.test.ts && tsx server/server.test.ts",
+    "check": "tsc --noEmit && tsx src/game/logic.test.ts && tsx server/server.test.ts && tsx scripts/validate.ts"
+  },
+  "dependencies": {
+    "@fontsource/cinzel": "^5.3.1",
+    "@fontsource/literata": "^5.2.8",
+    "bcryptjs": "^3.0.3",
+    "better-sqlite3": "^11.10.0",
+    "concurrently": "^9.2.5",
+    "express": "^4.22.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.170.0",
+    "ws": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/express": "^4.17.25",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.170.0",
+    "@types/ws": "^8.18.2",
+    "@vitejs/plugin-react": "^4.7.0",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6"
+  }
+}
