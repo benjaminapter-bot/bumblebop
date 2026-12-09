@@ -116,7 +116,7 @@ const TREES: TreeFlavor[] = [
   },
   {
     subject: "heart",
-    xp: ["Steady Practice", "Naming a feeling makes the next lesson easier to keep."],
+    xp: ["Steady Practice", "Finishing helper jobs gives a few more stars."],
     eye: ["Name the Storm", "Set aside the thought that is only fear talking."],
     hint: ["Gentle Notice", "A quiet hint, the way a friend points without grabbing the pen."],
     retry: ["Try Kindness Again", "The first reply can be clumsy. The second can repair it."],

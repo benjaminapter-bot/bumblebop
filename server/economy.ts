@@ -5,7 +5,7 @@ import { neededToPass } from "../src/game/logic";
 import { coinsForQuest, evaluateTurnIn, nearNpc, noteProgress, turnInSpot } from "../src/sim/turnin";
 import { applyBadgeEvent, chooseFavorite, emptyBadgeProgress, isBadgeEvent, type BadgeProgress } from "../src/sim/badges";
 import { skillForQuest } from "../src/sim/parentDash";
-import { equipOwned, sanitizeHome, tryPurchase, SHOP_BY_ID, type Outfit, type PlacedItem, type WearSlot } from "../src/shop/catalog";
+import { cleanHouseStyle, equipOwned, sanitizeHome, tryPurchase, SHOP_BY_ID, type Outfit, type PlacedItem, type WearSlot } from "../src/shop/catalog";
 import type { TierId } from "../src/types";
 import type { AccountDb } from "./db";
 
@@ -21,10 +21,11 @@ export function mountEconomy(
   }
 
   function carry(id: number) {
-    const settings = (db.getSettings(id) as { bag?: unknown; jar?: { goal?: number; saved?: number } } | null) ?? {};
+    const settings = (db.getSettings(id) as { bag?: unknown; jar?: { goal?: number; saved?: number }; houseStyle?: unknown } | null) ?? {};
     const bag = Array.isArray(settings.bag) ? settings.bag.filter((item) => typeof item === "string").slice(0, 40) : [];
     const jar = { goal: Number(settings.jar?.goal) || 0, saved: Number(settings.jar?.saved) || 0 };
-    return { bag, jar };
+    const houseStyle = cleanHouseStyle(settings.houseStyle);
+    return { bag, jar, houseStyle };
   }
 
   app.get("/api/wallet", (req, res) => {
@@ -188,8 +189,11 @@ export function mountEconomy(
     if (!id) return res.status(401).json({ error: "Log in again." });
     const wallet = db.wallet(id);
     const home = sanitizeHome((req.body?.items ?? []) as PlacedItem[], wallet.owned);
+    const houseStyle = cleanHouseStyle({ wall: req.body?.wall, floor: req.body?.floor });
+    const settings = (db.getSettings(id) as Record<string, unknown> | null) ?? {};
     db.setWallet(id, { home });
-    res.json({ ok: true, home });
+    db.saveSettings(id, { ...settings, houseStyle });
+    res.json({ ok: true, home, houseStyle });
   });
 
   app.get("/api/shop", (_req, res) => {

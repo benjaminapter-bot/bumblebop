@@ -43,10 +43,9 @@ export function step3(
     next.dodgeCd = DODGE_CD;
   }
   const speed = (cmd.sprint ? SPRINT : WALK) * (next.dodgeT > 0 ? 2.35 : 1) * Math.max(0.5, Math.min(scale, 2));
-  const sin = Math.sin(next.yaw);
-  const cos = Math.cos(next.yaw);
-  let dx = (sin * cmd.forward + cos * cmd.strafe) * speed * step;
-  let dz = (cos * cmd.forward - sin * cmd.strafe) * speed * step;
+  const slide = screenStep(next.yaw, cmd.forward, cmd.strafe);
+  let dx = slide.x * speed * step;
+  let dz = slide.z * speed * step;
   const len = Math.hypot(dx, dz);
   const max = speed * step;
   if (len > max && len > 0) {
@@ -73,6 +72,23 @@ export function replay3(
   blocked: (x: number, z: number) => boolean,
 ): Pose3 {
   return frames.reduce((pose, frame) => step3(pose, frame.cmd, frame.dt, blocked), start);
+}
+
+/** Camera looks along +Z at yaw 0, so screen-left is +X and screen-right is -X. */
+export function screenStep(yaw: number, forward: number, strafe: number) {
+  const sin = Math.sin(yaw);
+  const cos = Math.cos(yaw);
+  return { x: sin * forward - cos * strafe, z: cos * forward + sin * strafe };
+}
+
+export function axesFromKeys(down: Record<string, boolean>, turning: boolean) {
+  const forward = (down.KeyW || down.ArrowUp ? 1 : 0) - (down.KeyS || down.ArrowDown ? 1 : 0);
+  const left = Boolean(down.KeyA || down.ArrowLeft);
+  const right = Boolean(down.KeyD || down.ArrowRight);
+  if (turning) {
+    return { forward, strafe: (down.KeyE ? 1 : 0) - (down.KeyQ ? 1 : 0), turn: (left ? 1 : 0) - (right ? 1 : 0) };
+  }
+  return { forward, strafe: (right ? 1 : 0) - (left ? 1 : 0), turn: 0 };
 }
 
 export function yawFromFacing(facing: string): number {

@@ -1,13 +1,12 @@
-import { CLASS_BY_ID } from "../data";
 import { useGame } from "../game/context";
-import { unspentPoints, xpToNext } from "../game/logic";
+import { xpToNext } from "../game/logic";
 import type { Screen } from "../types";
 import { Avatar } from "./Avatar";
+import { CallingIcon } from "./CallingIcon";
 
 const LINKS: { name: Screen["name"]; label: string }[] = [
   { name: "world", label: "World" },
   { name: "sheet", label: "Hero" },
-  { name: "talents", label: "Talents" },
   { name: "log", label: "Log" },
   { name: "achievements", label: "Feats" },
   { name: "inventory", label: "Pack" },
@@ -17,7 +16,6 @@ export function Hud() {
   const { character, screen, setScreen, toggleSound, backToTitle } = useGame();
   if (!character || screen.name === "title" || screen.name === "create") return null;
   const pct = Math.min(100, Math.round((character.xp / xpToNext(character.level)) * 100));
-  const points = unspentPoints(character);
   const equippedRobe = character.equipment.robe;
 
   return (
@@ -30,7 +28,7 @@ export function Hud() {
           <strong>{character.name}</strong>
           <span>
             {character.activeTitle ? `${character.activeTitle} · ` : ""}
-            {CLASS_BY_ID[character.classId].name} · Lv {character.level}
+            <CallingIcon id={character.classId} size={28} /> Lv {character.level}
           </span>
           <div className="xp-bar" aria-label="Experience">
             <div style={{ width: `${pct}%` }} />
@@ -49,7 +47,6 @@ export function Hud() {
               onClick={() => setScreen({ name: link.name } as Screen)}
             >
               {link.label}
-              {link.name === "talents" && points > 0 && <em>{points}</em>}
             </button>
           ))}
         </nav>
@@ -69,7 +66,6 @@ export function Hud() {
             onClick={() => setScreen({ name: link.name } as Screen)}
           >
             {link.label}
-            {link.name === "talents" && points > 0 ? ` ${points}` : ""}
           </button>
         ))}
       </nav>

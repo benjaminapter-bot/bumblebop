@@ -58,7 +58,7 @@ export function HiveStory({ onClose }: { onClose: () => void }) {
   const [index, setIndex] = useState(0);
   const card = HIVE_STORY[index];
   useEffect(() => {
-    speak(`${card.title}. ${card.text}`);
+    speak(`${card.title}. ${card.text}`, "Bumble");
   }, [card]);
   const last = index >= HIVE_STORY.length - 1;
   return (
@@ -68,7 +68,7 @@ export function HiveStory({ onClose }: { onClose: () => void }) {
       <h2>{card.title}</h2>
       <p>{card.text}</p>
       <div className="row-actions">
-        <button className="btn" type="button" onClick={() => speak(`${card.title}. ${card.text}`)}>Read to me</button>
+        <button className="btn" type="button" onClick={() => speak(`${card.title}. ${card.text}`, "Bumble")}>Read to me</button>
         {last ? (
           <button className="btn primary" type="button" onClick={onClose}>Let's find notes</button>
         ) : (

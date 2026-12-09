@@ -83,7 +83,7 @@ function scholar(): Character {
   return makeCharacter({
     name: "Mira",
     classId: "arcanist",
-    appearance: { style: "scholar", skin: "#f0c9a0", hair: "#a15c2e", robe: "#1e3a5f", accent: "#e3c27a" },
+    appearance: { style: "scholar", body: "girl", skin: "#f0c9a0", hair: "#a15c2e", robe: "#1e3a5f", accent: "#e3c27a" },
   });
 }
 

@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { ACCENTS, AVATAR_STYLES, DEFAULT_APPEARANCE, HAIRS, ROBES, SKINS } from "../data/appearance";
 import { CLASSES } from "../data/classes";
-import { SUBJECT_LABEL } from "../data/subjects";
 import { useGame } from "../game/context";
 import { getStats, statBlurb, validName } from "../game/logic";
 import type { Appearance, AvatarStyle, ClassId, TierId } from "../types";
 import { REALMS } from "../types";
 import { Avatar } from "./Avatar";
+import { CallingIcon } from "./CallingIcon";
 
 export function CreateCharacter({ realm }: { realm: TierId }) {
   const { createCharacter, setScreen } = useGame();
@@ -26,10 +26,12 @@ export function CreateCharacter({ realm }: { realm: TierId }) {
     const pick = <T,>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)];
     setAppearance({
       style: pick(AVATAR_STYLES).id,
+      body: appearance.body,
       skin: pick(SKINS),
       hair: pick(HAIRS),
       robe: pick(ROBES),
       accent: pick(ACCENTS),
+      worn: appearance.worn,
     });
   }
 
@@ -75,7 +77,12 @@ export function CreateCharacter({ realm }: { realm: TierId }) {
             />
           </label>
           {error && <p className="form-error">{error}</p>}
-          <p className="section-label">Appearance</p>
+          <p className="section-label">Girl or boy</p>
+          <div className="style-row" data-testid="body-picker">
+            <button className={appearance.body === "girl" ? "chip on" : "chip"} type="button" data-testid="body-girl" onClick={() => patch({ body: "girl", style: appearance.style === "windswept" ? "long" : appearance.style })}>Girl</button>
+            <button className={appearance.body === "boy" ? "chip on" : "chip"} type="button" data-testid="body-boy" onClick={() => patch({ body: "boy", style: appearance.style === "long" ? "windswept" : appearance.style })}>Boy</button>
+          </div>
+          <p className="section-label">Hair</p>
           <div className="style-row">
             {AVATAR_STYLES.map((style) => (
               <button
@@ -96,22 +103,22 @@ export function CreateCharacter({ realm }: { realm: TierId }) {
             Surprise me
           </button>
           <p className="section-label">Calling</p>
-          <div className="class-grid">
+          <div className="class-grid" data-testid="calling-picker">
             {CLASSES.map((study) => (
               <button
                 key={study.id}
                 type="button"
                 data-testid={`class-${study.id}`}
                 className={classId === study.id ? "class-card on" : "class-card"}
+                title={study.name}
+                aria-label={study.name}
                 onClick={() => setClassId(study.id)}
               >
-                <strong>{study.name}</strong>
-                <em>{SUBJECT_LABEL[study.subject]}</em>
-                <span>{study.motto}</span>
+                <CallingIcon id={study.id} size={72} />
               </button>
             ))}
           </div>
-          <p className="class-blurb">{chosen.description} Your class talent tree is empowered: each rank you buy there counts as one rank higher.</p>
+          <p className="class-blurb">{chosen.name}. {chosen.description}</p>
           <button className="btn primary" type="button" data-testid="create-submit" disabled={Boolean(validName(name))} onClick={submit}>
             Enter the Realm
           </button>

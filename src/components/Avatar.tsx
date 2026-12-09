@@ -26,7 +26,16 @@ export function Avatar({ appearance, headLook, robeTint, size = 180 }: Props) {
           <stop offset="1" stopColor={skin} />
         </radialGradient>
       </defs>
-      <path d="M18 214c28-62 136-62 164 0v36H18z" fill={`url(#${rawId}-robe)`} />
+      <path d={appearance.body === "girl" ? "M30 168c20 10 120 10 140 0l18 82H18z" : "M18 214c28-62 136-62 164 0v36H18z"} fill={`url(#${rawId}-robe)`} />
+      {(style === "pigtails" || style === "ponytail" || style === "long" || style === "bun" || style === "spiky") && (
+        <g fill={hair} stroke={hair}>
+          {style === "pigtails" && <><circle cx="48" cy="96" r="16" /><circle cx="152" cy="96" r="16" /></>}
+          {style === "ponytail" && <path d="M118 70c20 10 28 40 18 78" strokeWidth="12" fill="none" strokeLinecap="round" />}
+          {style === "long" && <path d="M58 90c-8 40 4 80 16 100M142 90c8 40-4 80-16 100" strokeWidth="14" fill="none" />}
+          {style === "bun" && <circle cx="100" cy="40" r="16" />}
+          {style === "spiky" && <path d="M70 60l10 24M100 36l0 28M130 60l-10 24" strokeWidth="8" fill="none" strokeLinecap="round" />}
+        </g>
+      )}
       <path d="M48 196c18-28 86-28 104 0" fill="none" stroke={accent} strokeWidth="5" />
       <circle cx="100" cy="78" r="8" fill={accent} />
       <path d="M92 150h16v28h-16z" fill={skin} />

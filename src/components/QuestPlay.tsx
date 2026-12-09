@@ -237,7 +237,7 @@ export function QuestPlay({ questId }: { questId: string }) {
               {session.reward.title && <p>New title: {session.reward.title}</p>}
               {session.levelUp && (
                 <p className="level-banner">
-                  Level {session.levelUp.to}! You gained {session.levelUp.points} talent point{session.levelUp.points === 1 ? "" : "s"}.
+                  Level {session.levelUp.to}! You got {session.levelUp.points * 8} coins, and a new look is in the closet.
                 </p>
               )}
             </>
@@ -250,11 +250,6 @@ export function QuestPlay({ questId }: { questId: string }) {
             </ul>
           )}
           <div className="row-actions">
-            {session.outcome === "victory" && session.levelUp && (
-              <button className="btn primary" type="button" onClick={() => game.setScreen({ name: "talents" })}>
-                Spend talents
-              </button>
-            )}
             {session.outcome === "victory" ? (
               <button className="btn primary" type="button" data-testid="finish-quest" onClick={game.dismissResult}>
                 Onward
@@ -390,7 +385,7 @@ function ProtectorCard({ questId, taunt }: { questId: string; taunt: string }) {
       <p>{taunt}</p>
       {protector && <p>{protector.fear}</p>}
       {protector && <p>{protector.thanks}</p>}
-      <button className="btn" type="button" onClick={() => speak(protector ? `${protector.fear} ${protector.thanks}` : taunt)}>Read to me</button>
+      <button className="btn" type="button" onClick={() => speak(protector ? `${protector.fear} ${protector.thanks}` : taunt, protector?.name)}>Read to me</button>
     </div>
   );
 }

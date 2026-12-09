@@ -1,7 +1,7 @@
 export const MAX_HEARTS = 4;
 export const HEART_REGEN_MS = 8000;
 
-export const SLEEPY_LINE = "Oops! Everybody gets tired sometimes. Let's take a deep breath and try again!";
+export const SLEEPY_LINE = "Hearts are empty. Rest a moment, then try again.";
 
 export interface AttemptBag {
   coins: number;

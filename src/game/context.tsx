@@ -74,6 +74,7 @@ interface GameApi {
   respec: () => void;
   equip: (itemId: string) => void;
   unequip: (slot: EquipSlot) => void;
+  dress: (partial: Partial<Character["appearance"]>) => void;
   setTitle: (title?: string) => void;
   toggleSound: () => void;
   dismissIntro: () => void;
@@ -467,6 +468,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
         delete equipment[slot];
         return { ...char, equipment };
       });
+      sound("click");
+    },
+    dress: (partial) => {
+      update((char) => ({ ...char, appearance: { ...char.appearance, ...partial, worn: { ...char.appearance.worn, ...partial.worn } } }));
       sound("click");
     },
     setTitle: (title) => {

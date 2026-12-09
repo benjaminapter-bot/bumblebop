@@ -38,7 +38,8 @@ export type EquipSlot = "head" | "robe" | "hands" | "trinket";
 
 export type Rarity = "common" | "uncommon" | "rare" | "epic";
 
-export type AvatarStyle = "windswept" | "braided" | "scholar" | "hooded" | "curly" | "tufted";
+export type AvatarStyle = "windswept" | "braided" | "scholar" | "hooded" | "curly" | "tufted" | "long" | "ponytail" | "pigtails" | "bun" | "spiky";
+export type BodyKind = "girl" | "boy";
 
 export type ItemLook =
   | "none"
@@ -57,10 +58,12 @@ export type MasteryRank = "Untried" | "Familiar" | "Proficient" | "Mastered";
 
 export interface Appearance {
   style: AvatarStyle;
+  body: BodyKind;
   skin: string;
   hair: string;
   robe: string;
   accent: string;
+  worn?: Partial<Record<"hat" | "top" | "bottom" | "shoes" | "cape" | "glasses", string>>;
 }
 
 export interface Stats {

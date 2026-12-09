@@ -6,6 +6,7 @@ import { WebSocketServer, type WebSocket } from "ws";
 import { questionsFor } from "../src/data/quests/access";
 import { QUEST_BY_ID } from "../src/data/quests";
 import { blockedPixel, SPAWN } from "../src/world/map";
+import "../src/world/terrain";
 import { allowMessage } from "../src/sim/chat";
 import { EMOTE_BY_ID, allowEmote, canonicalPhrase, emoteFromChat } from "../src/sim/emotes";
 import { hazardHits, hazardsAt } from "../src/sim/hazards";

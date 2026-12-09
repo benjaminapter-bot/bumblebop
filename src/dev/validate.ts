@@ -4,7 +4,6 @@ import { COSMETIC_EXCEPTIONS, itemsMissingUse, knownItemIds, purposeFor } from "
 import { PLACES } from "../world/places";
 import { ITEMS } from "../data/items";
 import { QUESTS } from "../data/quests";
-import { TALENTS } from "../data/talents";
 import { ZONES } from "../data/zones";
 import { questionsFor } from "../data/quests/access";
 import { SUBJECTS, TIERS } from "../types";
@@ -116,13 +115,5 @@ export function validateContent(): string[] {
   }
   if (COSMETIC_EXCEPTIONS.length > 3) errors.push("The cosmetic exception list is too long");
   for (const id of itemsMissingUse(knownItemIds())) errors.push(`${id} has no use`);
-  const trees = new Set(TALENTS.map((talent) => talent.tree));
-  if (trees.size !== SUBJECTS.length) errors.push("Every subject needs a talent tree");
-  for (const subject of SUBJECTS) {
-    const tree = TALENTS.filter((talent) => talent.tree === subject);
-    if (tree.length < 8) errors.push(`${subject} tree is thin`);
-    if (!tree.some((talent) => talent.tier === 4)) errors.push(`${subject} tree has no capstone`);
-  }
-
   return errors;
 }

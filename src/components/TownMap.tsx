@@ -1,0 +1,86 @@
+import { useEffect, useRef, useState } from "react";
+import townData from "../world/brighton.json";
+import { Credits } from "./Credits";
+
+export function TownMap({ name, onClose }: { name: string; onClose: () => void }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [credits, setCredits] = useState(false);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const width = canvas.width;
+    const height = canvas.height;
+    const scaleX = width / 110;
+    const scaleY = height / 78;
+    ctx.fillStyle = "#cfe8b8";
+    ctx.fillRect(0, 0, width, height);
+    ctx.fillStyle = "#9ed7c2";
+    for (const park of townData.parks) fill(ctx, park.p, scaleX, scaleY);
+    ctx.fillStyle = "#7ec4d8";
+    for (const water of townData.water) fill(ctx, water.p, scaleX, scaleY);
+    for (const road of townData.roads) {
+      ctx.strokeStyle = road.r === 3 ? "#e2b143" : road.r >= 2 ? "#f7f4ee" : "#d9d4c8";
+      ctx.lineWidth = road.r >= 2 ? 3 : road.r === 1 ? 2 : 1;
+      ctx.beginPath();
+      road.p.forEach((point, index) => {
+        const x = point[0] * scaleX;
+        const y = point[1] * scaleY;
+        if (index === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+    ctx.fillStyle = "#5c4a38";
+    ctx.font = "11px Georgia, serif";
+    for (const label of townData.labels) {
+      if (label.k === "street" || label.k === "trail" || label.k === "place" || label.k === "park" || label.k === "water" || label.k === "library" || label.k === "school" || label.k === "townhall") {
+        const lift = (label.n.length % 5) * 11 - 16;
+        ctx.fillText(label.n, label.x * scaleX + 4, label.y * scaleY + lift);
+      }
+    }
+    ctx.fillStyle = "#e07a8a";
+    for (const shop of townData.shops) ctx.fillRect(shop.x * scaleX - 1.5, shop.y * scaleY - 1.5, 3, 3);
+    const hx = townData.cabin.x * scaleX;
+    const hy = townData.cabin.y * scaleY;
+    ctx.beginPath();
+    ctx.moveTo(hx, hy - 7);
+    ctx.lineTo(hx + 6, hy + 2);
+    ctx.lineTo(hx - 6, hy + 2);
+    ctx.fill();
+    ctx.fillStyle = "#5c4a38";
+    ctx.fillText(`${name}'s cabin`, hx + 8, hy);
+    const barn = townData.barns[0];
+    if (barn) ctx.fillText("Farm", barn[0] * scaleX, barn[1] * scaleY);
+  }, [name]);
+  if (credits) return <Credits onClose={() => setCredits(false)} />;
+  const cornerShops = townData.shops.filter((shop) => Math.hypot(shop.x - townData.center.x, shop.y - townData.center.y) < 18);
+  return (
+    <div className="panel town-map" data-testid="town-map">
+      <div className="town-map-head">
+        <h2>Brighton</h2>
+        <button className="btn" type="button" onClick={() => setCredits(true)}>Credits</button>
+        <button className="btn ghost" type="button" onClick={onClose}>Close</button>
+      </div>
+      <canvas ref={canvasRef} width={720} height={520} />
+      <p className="map-key">Pink dots are real shops. The house is {name}'s cabin.</p>
+      <div className="shop-list">
+        {cornerShops.map((shop) => <span key={`${shop.n}-${shop.x}`}>{shop.n}</span>)}
+      </div>
+    </div>
+  );
+}
+
+function fill(ctx: CanvasRenderingContext2D, pts: number[][], scaleX: number, scaleY: number) {
+  if (pts.length < 3) return;
+  ctx.beginPath();
+  pts.forEach((point, index) => {
+    const x = point[0] * scaleX;
+    const y = point[1] * scaleY;
+    if (index === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  });
+  ctx.closePath();
+  ctx.fill();
+}

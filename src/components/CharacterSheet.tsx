@@ -3,16 +3,18 @@ import { CLASS_BY_ID } from "../data/classes";
 import { ITEM_BY_ID } from "../data/items";
 import { SUBJECT_LABEL } from "../data/subjects";
 import { useGame } from "../game/context";
-import { getStats, masteryAccuracy, masteryRank, statBlurb, unspentPoints, xpToNext } from "../game/logic";
+import { getStats, masteryAccuracy, masteryRank, statBlurb, xpToNext } from "../game/logic";
 import type { EquipSlot } from "../types";
 import { SUBJECTS } from "../types";
 import { Avatar } from "./Avatar";
+import { Closet } from "./Closet";
 
 const SLOTS: EquipSlot[] = ["head", "robe", "hands", "trinket"];
 
 export function CharacterSheet() {
   const { character, setScreen, unequip, setTitle, deleteCharacter } = useGame();
   const [confirm, setConfirm] = useState(false);
+  const [closet, setCloset] = useState(false);
   if (!character) return null;
   const study = CLASS_BY_ID[character.classId];
   const stats = getStats(character.level, study.bonus);
@@ -21,6 +23,7 @@ export function CharacterSheet() {
   const robe = character.equipment.robe ? ITEM_BY_ID[character.equipment.robe] : undefined;
   const head = character.equipment.head ? ITEM_BY_ID[character.equipment.head] : undefined;
 
+  if (closet) return <Closet onClose={() => setCloset(false)} />;
   return (
     <div className="sheet">
       <section className="panel identity">
@@ -45,7 +48,7 @@ export function CharacterSheet() {
           <div style={{ width: `${pct}%` }} />
         </div>
         <p className="muted">
-          {character.xp} / {xpToNext(character.level)} XP · {unspentPoints(character)} talent points
+          {character.xp} / {xpToNext(character.level)} XP
         </p>
         <p className="gold">
           <i />
@@ -106,8 +109,8 @@ export function CharacterSheet() {
           <button className="btn" type="button" onClick={() => setScreen({ name: "inventory" })}>
             Open pack
           </button>
-          <button className="btn" type="button" onClick={() => setScreen({ name: "talents" })}>
-            Talents
+          <button className="btn" type="button" data-testid="open-closet" onClick={() => setCloset(true)}>
+            Closet
           </button>
         </div>
         {confirm ? (

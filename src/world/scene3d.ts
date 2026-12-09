@@ -65,8 +65,8 @@ export function mountScene(canvas: HTMLCanvasElement): SceneHandle {
   };
 }
 
-export function paintPerson(group: THREE.Group, robe: string, hair: string, skin: string, accent: string) {
-  paintFigure(group, robe, hair, skin, accent);
+export function paintPerson(group: THREE.Group, robe: string, hair: string, skin: string, accent: string, body?: "girl" | "boy") {
+  paintFigure(group, robe, hair, skin, accent, body);
 }
 
 export { person };

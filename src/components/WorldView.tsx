@@ -14,14 +14,16 @@ import { FairMenu, FishingGame, Speedway, TomatoCatch } from "./Fair";
 import { HiveStory } from "./HiveStory";
 import { HIVE_GOAL, HELPER_WISPS, beeFlag, buzzCount, buzzId, freedHelpers, guideLines, wispFor } from "../sim/hive";
 import { createHive, createMeadowFlowers, createWisp, poseBlooms, poseHive } from "../world/hive";
-import { blockedPixel } from "../world/map";
 import { genericFogLine, lineById, openingFor, type Line } from "../story/lines";
 import { labelFor, loadSettings, saveSettings, type ControlSettings } from "../world/bindings";
-import { ACTORS, MAP_H, MAP_W, REGIONS, SPAWN, TILE, type ActorSpot } from "../world/map";
-import { GROUND_Y, WORLD_SCALE, mountScene, paintPerson, person } from "../world/scene3d";
+import { ACTORS, MAP_H, MAP_W, REGIONS, SPAWN, TILE, TILES, blockedPixel, type ActorSpot } from "../world/map";
+import { WORLD_SCALE, mountScene, paintPerson, person } from "../world/scene3d";
+import { groundAt } from "../world/terrain";
 import { locomotionOf, poseFigure } from "../world/figure";
 import { createGuide, poseGuide } from "../world/guide";
 import { syncOutfit, tickOutfit } from "../world/outfit";
+import { CABIN_DOOR, townShops } from "../world/town";
+import { TownMap } from "./TownMap";
 import { useWallet } from "../game/wallet";
 import { GiftShop, HomeRoom } from "./TownPanels";
 import { BagGrid, PiggyBank, giveItem } from "./BagBank";
@@ -104,12 +106,23 @@ export function WorldView() {
   const markerRef = useRef<Record<string, "!" | "?">>({});
   const trailRef = useRef<{ x: number; y: number } | null>(null);
   const [emoteOpen, setEmoteOpen] = useState(false);
+  const stick = useRef({ x: 0, y: 0, id: -1, ox: 0, oy: 0 });
+  const panelRef = useRef({ busy: false, targeted: false });
   const emoteRef = useRef<{ id: string; until: number } | null>(null);
   const [sleepy, setSleepy] = useState(false);
   const [storyOpen, setStoryOpen] = useState(false);
   const [spark, setSpark] = useState(false);
   const [finale, setFinale] = useState(false);
-  const [hint, setHint] = useState("Hi! I am Bumble. Hold W to walk, and Shift to run.");
+  const [mapOpen, setMapOpen] = useState(false);
+  const [atCabin, setAtCabin] = useState(false);
+  const cabinLatch = useRef(false);
+  const lookRef = useRef(character?.appearance);
+  lookRef.current = character?.appearance;
+  const [hint, setHint] = useState("Hi! I am Bumble. Use W A S D to move. Hold the right mouse button to look around.");
+  panelRef.current = {
+    busy: menu !== "none" || emoteOpen || shopOpen || bagOpen || bankOpen || homeOpen || mapOpen || Boolean(fair) || Boolean(practice) || storyOpen || sleepy || puzzle || Boolean(actor) || finale || levelUp !== null,
+    targeted: Boolean(target),
+  };
   const [job, setJob] = useState<GatherQuest | null>(null);
   const [jobHave, setJobHave] = useState(0);
   const [jobReady, setJobReady] = useState(false);
@@ -132,7 +145,7 @@ export function WorldView() {
   const quizRef = useRef(character?.quiz);
   quizRef.current = character?.quiz;
   const eliteLive = Boolean(character?.quiz && character.quiz.phase !== "done" && QUEST_BY_ID[character.quiz.questId]?.elite);
-  uiLock.current = Boolean(line || puzzle || storyOpen || finale || emoteOpen || shopOpen || homeOpen || bagOpen || bankOpen || levelUp || practice || fair || menu !== "none" || chatOpen || (game.screen.name !== "world" && !eliteLive));
+  uiLock.current = Boolean(line || puzzle || storyOpen || finale || emoteOpen || shopOpen || homeOpen || mapOpen || bagOpen || bankOpen || levelUp || practice || fair || menu !== "none" || chatOpen || (game.screen.name !== "world" && !eliteLive));
   const pose = useRef<Pose3>({
     x: character?.x ?? 0,
     z: character?.y ?? 0,
@@ -183,7 +196,7 @@ export function WorldView() {
     if (!character) return;
     if (character.level > seenLevel.current) {
       setLevelUp(character.level);
-      speak(`Level ${character.level}! You grew.`);
+      speak(`Level ${character.level}! You grew.`, "Bumble");
     }
     seenLevel.current = character.level;
   }, [character?.level, character?.id]);
@@ -266,7 +279,7 @@ export function WorldView() {
       const hue = actor.kind === "boss" ? "#8a3030" : actor.kind === "wisp" ? "#d7e7ff" : "#6e3142";
       const mesh = person(hue, "#1c1a19", "#f0c9a0", "#e3c27a");
       if (actor.kind === "boss") mesh.scale.setScalar(1.45);
-      mesh.position.set(actor.x * WORLD_SCALE, GROUND_Y, actor.y * WORLD_SCALE);
+      mesh.position.set(actor.x * WORLD_SCALE, groundAt(actor.x, actor.y), actor.y * WORLD_SCALE);
       mesh.userData.actor = actor;
       view.scene.add(mesh);
       npcs.set(actor.id, mesh);
@@ -299,7 +312,7 @@ export function WorldView() {
     ];
     const plateMeshes = PLATES.map((plate) => {
       const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.08, 16), new THREE.MeshLambertMaterial({ color: "#5a4632" }));
-      mesh.position.set(plate.x * WORLD_SCALE, GROUND_Y + 0.08, plate.y * WORLD_SCALE);
+      mesh.position.set(plate.x * WORLD_SCALE, groundAt(plate.x, plate.y) + 0.08, plate.y * WORLD_SCALE);
       view.scene.add(mesh);
       return mesh;
     });
@@ -318,10 +331,10 @@ export function WorldView() {
     const gatePostR = gatePostL.clone();
     gatePostR.position.x = 0.85;
     gate.add(gateDoor, gatePostL, gatePostR);
-    gate.position.set(PLATES[1].x * WORLD_SCALE, GROUND_Y, (PLATES[1].y + 36) * WORLD_SCALE);
+    gate.position.set(PLATES[1].x * WORLD_SCALE, groundAt(PLATES[1].x, PLATES[1].y + 36), (PLATES[1].y + 36) * WORLD_SCALE);
     view.scene.add(gate);
     const hive = createHive();
-    hive.position.set(SPAWN.x * WORLD_SCALE, GROUND_Y, (SPAWN.y + 120) * WORLD_SCALE);
+    hive.position.set(SPAWN.x * WORLD_SCALE, groundAt(SPAWN.x, SPAWN.y + 120), (SPAWN.y + 120) * WORLD_SCALE);
     view.scene.add(hive);
     const meadow = createMeadowFlowers();
     meadow.position.copy(hive.position);
@@ -340,7 +353,7 @@ export function WorldView() {
     turtle.visible = false;
     view.scene.add(turtle);
     const guide = createGuide("bee");
-    guide.position.set(pose.current.x * WORLD_SCALE + 1.1, GROUND_Y, pose.current.z * WORLD_SCALE + 0.4);
+    guide.position.set(pose.current.x * WORLD_SCALE + 1.1, groundAt(pose.current.x, pose.current.z), pose.current.z * WORLD_SCALE + 0.4);
     view.scene.add(guide);
     let walkPhase = 0;
     let hintAt = 0;
@@ -348,7 +361,7 @@ export function WorldView() {
     for (const node of GATHER_NODES) {
       const color = node.color === "green" ? "#7dcea0" : node.color === "red" ? "#d24b3a" : "#e2b143";
       const mesh = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.15, 7), new THREE.MeshLambertMaterial({ color }));
-      mesh.position.set(node.x * WORLD_SCALE, GROUND_Y + 0.7, node.y * WORLD_SCALE);
+      mesh.position.set(node.x * WORLD_SCALE, groundAt(node.x, node.y) + 0.7, node.y * WORLD_SCALE);
       mesh.userData.gather = node.id;
       mesh.userData.questId = node.questId;
       gathers.add(mesh);
@@ -365,8 +378,30 @@ export function WorldView() {
           return;
         }
         if (document.pointerLockElement) document.exitPointerLock();
-        setMenu((value) => (value === "none" ? "menu" : "none"));
-        if (game.screen.name !== "world") game.setScreen({ name: "world" });
+        if (panelRef.current.busy) {
+          setEmoteOpen(false);
+          setMenu("none");
+          setShopOpen(false);
+          setBagOpen(false);
+          setBankOpen(false);
+          setHomeOpen(false);
+          setMapOpen(false);
+          setFair(null);
+          setPractice(null);
+          setStoryOpen(false);
+          setSleepy(false);
+          setPuzzle(false);
+          setActor(null);
+          setFinale(false);
+          setLevelUp(null);
+          if (game.screen.name !== "world") game.setScreen({ name: "world" });
+          return;
+        }
+        if (panelRef.current.targeted) {
+          setTarget(null);
+          return;
+        }
+        setMenu("menu");
         return;
       }
       if (event.type === "keydown" && event.code === "KeyG" && !event.repeat && !typing) {
@@ -398,14 +433,24 @@ export function WorldView() {
       }
       if (event.code === bind.map) setMenu("menu");
       if (event.code === bind.sheet) game.setScreen({ name: "sheet" });
-      if (event.code === bind.talents || event.code === bind.talentsAlt) game.setScreen({ name: "talents" });
+      if (event.code === bind.talents || event.code === bind.talentsAlt) game.setScreen({ name: "sheet" });
       if (event.code === bind.log) game.setScreen({ name: "log" });
-      if (event.type === "keydown" && event.code === "KeyR" && !event.repeat && !typing) {
+      if (event.type === "keydown" && (event.code === "KeyR" || event.code === "NumLock") && !event.repeat && !typing) {
+        event.preventDefault();
+        autorun = !autorun;
+        return;
+      }
+      if (event.type === "keydown" && event.code === "Slash" && !event.repeat && !typing) {
+        event.preventDefault();
+        walking = !walking;
+        return;
+      }
+      if (event.type === "keydown" && event.code === "KeyY" && !event.repeat && !typing) {
         event.preventDefault();
         const turtleRide = RIDES[0];
         const flags = flagsRef.current;
         if (!rideRef.current && !rideUnlocked(turtleRide, character?.level ?? 1, flags)) {
-          speak("Visit Sunny at the fair, then press R to ride the turtle.");
+          speak("Visit Sunny at the fair, then press Y to ride the turtle.", "Bumble");
           return;
         }
         setRide((current) => (current ? null : "turtle"));
@@ -427,6 +472,8 @@ export function WorldView() {
     let lastY = 0;
     let camReady = false;
     const camPos = { x: 0, y: 0, z: 0 };
+    let autorun = false;
+    let walking = false;
     const aim = (dx: number, dy: number) => {
       const sens = settingsRef.current.sensitivity;
       const invert = settingsRef.current.invertY ? -1 : 1;
@@ -508,13 +555,16 @@ export function WorldView() {
       const steer = buttons.current.right || settingsRef.current.mouseLook || look.current;
       const turnKeys = !settingsRef.current.strafeDefault && !steer;
       let forward = (keys.current[bind.forward] ? 1 : 0) - (keys.current[bind.back] ? 1 : 0);
+      if (autorun && forward === 0) forward = 1;
       let strafe = (keys.current[bind.strafeRight] || keys.current[bind.strafeRightAlt] ? 1 : 0) - (keys.current[bind.strafeLeft] || keys.current[bind.strafeLeftAlt] ? 1 : 0);
       if (buttons.current.left && buttons.current.right) forward = 1;
+      if (stick.current.y < -0.2) forward = Math.max(forward, -stick.current.y);
+      if (stick.current.y > 0.2) forward = Math.min(forward, -stick.current.y);
       if (turnKeys) {
-        if (keys.current[bind.strafeLeft]) pose.current.yaw += 1.8 * dt;
-        if (keys.current[bind.strafeRight]) pose.current.yaw -= 1.8 * dt;
+        if (keys.current[bind.strafeLeft] || stick.current.x < -0.25) pose.current.yaw += 2.1 * dt * (stick.current.x < -0.25 ? Math.abs(stick.current.x) : 1);
+        if (keys.current[bind.strafeRight] || stick.current.x > 0.25) pose.current.yaw -= 2.1 * dt * (stick.current.x > 0.25 ? Math.abs(stick.current.x) : 1);
         strafe = (keys.current[bind.strafeRightAlt] ? 1 : 0) - (keys.current[bind.strafeLeftAlt] ? 1 : 0);
-      }
+      } else if (Math.abs(stick.current.x) > 0.25) strafe += stick.current.x;
       const closeTalk = nearest(pose.current.x, pose.current.z);
       if (closeTalk && bind.talk === bind.strafeRightAlt && keys.current[bind.talk]) strafe = Math.max(-1, strafe - 1);
       const orbiting = buttons.current.left && !buttons.current.right;
@@ -527,7 +577,7 @@ export function WorldView() {
         forward: uiLock.current ? 0 : forward,
         strafe: uiLock.current ? 0 : strafe,
         jump: !uiLock.current && Boolean(keys.current[bind.jump]),
-        sprint: Boolean(keys.current[bind.sprint]),
+        sprint: !walking,
         dodge: !uiLock.current && dodge,
         yaw: pose.current.yaw,
       };
@@ -557,7 +607,7 @@ export function WorldView() {
           new THREE.MeshBasicMaterial({ color: ring.phase === "warn" ? "#e4c78a" : "#d45448", side: THREE.DoubleSide, transparent: true, opacity: 0.85 }),
         );
         mesh.rotation.x = -Math.PI / 2;
-        mesh.position.set((pose.current.x + (ring.x - 220) * 0.55) * WORLD_SCALE, GROUND_Y + 0.08, (pose.current.z + (ring.y - 160) * 0.55) * WORLD_SCALE);
+        mesh.position.set((pose.current.x + (ring.x - 220) * 0.55) * WORLD_SCALE, groundAt(pose.current.x, pose.current.z) + 0.08, (pose.current.z + (ring.y - 160) * 0.55) * WORLD_SCALE);
         view.rings.add(mesh);
         if (ring.phase === "hit" && pose.current.iframe <= 0 && !hitRings.current.has(ring.id)) {
           const centerX = pose.current.x + (ring.x - 220) * 0.55;
@@ -588,10 +638,12 @@ export function WorldView() {
         const active = mesh.userData.questId === jobRef.current?.id;
         mesh.scale.setScalar(active ? 1 + Math.sin(now / 180) * 0.12 : 1);
       }
-      const feet = pose.current.h + GROUND_Y;
+      const feet = pose.current.h + groundAt(pose.current.x, pose.current.z);
+      const wornLook = lookRef.current;
+      if (wornLook) paintPerson(view.player, wornLook.robe, wornLook.hair, wornLook.skin, wornLook.accent, wornLook.body);
       view.player.position.set(pose.current.x * WORLD_SCALE, feet + (rideRef.current ? 0.55 : 0), pose.current.z * WORLD_SCALE);
       turtle.visible = Boolean(rideRef.current);
-      turtle.position.set(pose.current.x * WORLD_SCALE, GROUND_Y + 0.28, pose.current.z * WORLD_SCALE);
+      turtle.position.set(pose.current.x * WORLD_SCALE, groundAt(pose.current.x, pose.current.z) + 0.28, pose.current.z * WORLD_SCALE);
       const stood = PLATES.map((plate) => ({
         self: Math.hypot(pose.current.x - plate.x, pose.current.z - plate.y) < 26,
         pal: peersRef.current.some((peer) => Math.hypot(peer.x - plate.x, peer.y - plate.y) < 26),
@@ -607,7 +659,7 @@ export function WorldView() {
         if (buddyHere) {
           const buddy = buddies[buddyIndex];
           buddy.visible = true;
-          buddy.position.set(PLATES[index].x * WORLD_SCALE, GROUND_Y, PLATES[index].y * WORLD_SCALE);
+          buddy.position.set(PLATES[index].x * WORLD_SCALE, groundAt(PLATES[index].x, PLATES[index].y), PLATES[index].y * WORLD_SCALE);
           poseFigure(buddy, { locomotion: "idle", time: now / 1000, phase: 0 });
           buddyIndex += 1;
         }
@@ -676,8 +728,9 @@ export function WorldView() {
       const behindZ = -Math.cos(pose.current.yaw);
       guide.position.x += (focusX + behindX * 1.35 + Math.cos(pose.current.yaw) * 0.85 - guide.position.x) * Math.min(1, dt * 5);
       guide.position.z += (focusZ + behindZ * 1.35 - Math.sin(pose.current.yaw) * 0.85 - guide.position.z) * Math.min(1, dt * 5);
-      guide.lookAt(focusX, GROUND_Y + 0.5, focusZ);
-      poseGuide(guide, now / 1000, loco === "jump" || loco === "dodge", GROUND_Y);
+      const guideGround = groundAt(guide.position.x / WORLD_SCALE, guide.position.z / WORLD_SCALE);
+      guide.lookAt(focusX, guideGround + 0.5, focusZ);
+      poseGuide(guide, now / 1000, loco === "jump" || loco === "dodge", guideGround);
       for (const mesh of npcs.values()) poseFigure(mesh, { locomotion: "idle", time: now / 1000, phase: 0 });
       for (const [id, pair] of markMeshes) {
         const kind = markerRef.current[id] ?? "";
@@ -697,7 +750,7 @@ export function WorldView() {
         dot.visible = true;
         dot.position.set(
           pose.current.x * WORLD_SCALE + (goal.x * WORLD_SCALE - pose.current.x * WORLD_SCALE) * t,
-          GROUND_Y + 0.32 + Math.sin(now / 160 + index) * 0.1,
+          groundAt(pose.current.x, pose.current.z) + 0.32 + Math.sin(now / 160 + index) * 0.1,
           pose.current.z * WORLD_SCALE + (goal.y * WORLD_SCALE - pose.current.z * WORLD_SCALE) * t,
         );
       });
@@ -720,6 +773,8 @@ export function WorldView() {
         camPos.z += (desired.z - camPos.z) * glide;
       }
       view.camera.position.set(camPos.x, camPos.y, camPos.z);
+      keepCameraClear(camPos, focusX, feet + 1.05, focusZ);
+      view.camera.position.set(camPos.x, camPos.y, camPos.z);
       view.camera.lookAt(focusX, feet + 1.05, focusZ);
       const seen = new Set<string>();
       for (const peer of peersRef.current) {
@@ -740,7 +795,7 @@ export function WorldView() {
         if (peerLoco === "walk" || peerLoco === "run") phase += dt * (peerLoco === "run" ? 13 : 8);
         mesh.userData.phase = phase;
         poseFigure(mesh, { locomotion: peerLoco, emote: peer.emote, time: now / 1000, phase });
-        mesh.position.lerp(new THREE.Vector3(peer.x * WORLD_SCALE, (peer.h ?? 0) + GROUND_Y, peer.y * WORLD_SCALE), 0.22);
+        mesh.position.lerp(new THREE.Vector3(peer.x * WORLD_SCALE, (peer.h ?? 0) + groundAt(peer.x, peer.y), peer.y * WORLD_SCALE), 0.22);
         if (peer.yaw !== undefined) mesh.rotation.y = peer.yaw;
       }
       for (const [id, mesh] of view.remotes) {
@@ -764,7 +819,7 @@ export function WorldView() {
       project("self", character.name, focusX, feet + 1.85, focusZ, said(character.name, mine));
       for (const peer of peersRef.current) {
         const emoteBubble = peer.emote ? EMOTE_BY_ID[peer.emote]?.bubble : undefined;
-        project(peer.id, peer.name, peer.x * WORLD_SCALE, (peer.h ?? 0) + GROUND_Y + 1.85, peer.y * WORLD_SCALE, blockedRef.current.includes(peer.id) ? undefined : said(peer.name, emoteBubble));
+        project(peer.id, peer.name, peer.x * WORLD_SCALE, (peer.h ?? 0) + groundAt(peer.x, peer.y) + 1.85, peer.y * WORLD_SCALE, blockedRef.current.includes(peer.id) ? undefined : said(peer.name, emoteBubble));
       }
       const nearActors = ACTORS
         .map((spot) => ({ spot, distance: Math.hypot(spot.x - pose.current.x, spot.y - pose.current.z) }))
@@ -773,7 +828,18 @@ export function WorldView() {
         .slice(0, 3);
       for (const { spot } of nearActors) {
         const mesh = npcs.get(spot.id);
-        if (mesh) project(spot.id, spot.name, mesh.position.x, GROUND_Y + 1.85, mesh.position.z, undefined, markerRef.current[spot.id]);
+        if (mesh) project(spot.id, spot.name, mesh.position.x, mesh.position.y + 1.85, mesh.position.z, undefined, markerRef.current[spot.id]);
+      }
+      const nearbyShops = townShops()
+        .map((shop) => ({ shop, distance: Math.hypot(shop.x * TILE - pose.current.x, shop.y * TILE - pose.current.z) }))
+        .filter((row) => row.distance < 52)
+        .sort((a, b) => a.distance - b.distance)
+        .slice(0, 5);
+      for (const { shop } of nearbyShops) {
+        project(`shop-${shop.n}-${shop.x}`, shop.n, shop.x * TILE * WORLD_SCALE, groundAt(shop.x * TILE, shop.y * TILE) + 1.5, shop.y * TILE * WORLD_SCALE);
+      }
+      if (Math.hypot(pose.current.x - CABIN_DOOR.x, pose.current.z - CABIN_DOOR.y) < 70) {
+        project("cabin-mail", `${character.name}'s cabin`, CABIN_DOOR.x * WORLD_SCALE, groundAt(CABIN_DOOR.x, CABIN_DOOR.y) + 1.3, CABIN_DOOR.y * WORLD_SCALE);
       }
       for (const helper of helpers) {
         const mesh = helper.bee.visible ? helper.bee : helper.blob.visible ? helper.blob : null;
@@ -787,7 +853,7 @@ export function WorldView() {
           hintAt = now;
           const spot = nearest(pose.current.x, pose.current.z);
           const lines = guideLines(buzzCount(flagsRef.current));
-          setHint(spot ? `Press E to talk to ${spot.name}. A finished job brings a buzz-note home.` : lines[Math.floor(now / 9000) % lines.length]);
+          setHint(spot ? `Press F to talk to ${spot.name}. A finished job brings a buzz-note home.` : lines[Math.floor(now / 9000) % lines.length]);
         }
         for (const region of REGIONS) {
           const inside = pose.current.x >= region.x * TILE && pose.current.x <= (region.x + region.w) * TILE
@@ -797,6 +863,13 @@ export function WorldView() {
             void reportBadge(character.id, { type: "place", id: region.id });
           }
         }
+        const doorGap = Math.hypot(pose.current.x - CABIN_DOOR.x, pose.current.z - CABIN_DOOR.y);
+        if (doorGap < 18 && !cabinLatch.current) {
+          cabinLatch.current = true;
+          setHomeOpen(true);
+        }
+        if (doorGap > 42) cabinLatch.current = false;
+        setAtCabin(doorGap < 40);
         setPlates(settleLabels(nextPlates, canvas.clientWidth, canvas.clientHeight));
         setDodgeCd(pose.current.dodgeCd);
         const stamp = performance.now();
@@ -830,8 +903,13 @@ export function WorldView() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     const draw = () => {
-      ctx.fillStyle = "#143028";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      for (let y = 0; y < MAP_H; y += 2) {
+        for (let x = 0; x < MAP_W; x += 2) {
+          const tile = TILES[y * MAP_W + x];
+          ctx.fillStyle = tile === "water" ? "#2a7f9a" : tile === "road" ? "#8d929a" : tile === "path" || tile === "bridge" ? "#c4a06a" : tile === "park" || tile === "yard" ? "#7fbf6a" : tile === "tree" ? "#1d5a32" : tile === "rock" ? "#8d8a84" : "#3e8a4c";
+          ctx.fillRect((x / MAP_W) * canvas.width, (y / MAP_H) * canvas.height, (2 / MAP_W) * canvas.width + 1, (2 / MAP_H) * canvas.height + 1);
+        }
+      }
       ctx.fillStyle = "#e4c78a";
       ctx.fillRect((pose.current.x / (MAP_W * TILE)) * canvas.width - 2, (pose.current.z / (MAP_H * TILE)) * canvas.height - 2, 4, 4);
       ctx.fillStyle = "#f0d056";
@@ -847,6 +925,17 @@ export function WorldView() {
       for (const spot of ACTORS) {
         if (spot.kind === "npc" || spot.kind === "boss") ctx.fillRect((spot.x / (MAP_W * TILE)) * canvas.width, (spot.y / (MAP_H * TILE)) * canvas.height, 3, 3);
       }
+      const houseX = (CABIN_DOOR.x / (MAP_W * TILE)) * canvas.width;
+      const houseY = (CABIN_DOOR.y / (MAP_H * TILE)) * canvas.height;
+      ctx.fillStyle = "#e07a8a";
+      ctx.beginPath();
+      ctx.moveTo(houseX, houseY - 5);
+      ctx.lineTo(houseX + 4, houseY);
+      ctx.lineTo(houseX - 4, houseY);
+      ctx.fill();
+      ctx.fillStyle = "#f6ecd7";
+      ctx.font = "8px sans-serif";
+      ctx.fillText(character?.name ?? "Cabin", houseX + 6, houseY);
     };
     draw();
     const timer = window.setInterval(draw, 200);
@@ -906,10 +995,6 @@ export function WorldView() {
       game.addFlag("fair-visit");
       return setFair("menu");
     }
-    if (spot.id === "home-door") {
-      setVisitId(undefined);
-      return setHomeOpen(true);
-    }
     if (spot.kind === "npc" || spot.kind === "boss") {
       setActor(spot);
       setLine(null);
@@ -956,9 +1041,9 @@ export function WorldView() {
 
   function cycleTarget() {
     const options = [
-      ...ACTORS.map((spot) => ({ id: spot.id, name: spot.name, kind: spot.kind, d: Math.hypot(spot.x - pose.current.x, spot.y - pose.current.z) })),
+      ...ACTORS.filter((spot) => spot.kind === "npc" || spot.kind === "boss").map((spot) => ({ id: spot.id, name: spot.name, kind: spot.kind, d: Math.hypot(spot.x - pose.current.x, spot.y - pose.current.z) })),
       ...peersRef.current.map((peer) => ({ id: peer.id, name: peer.name, kind: "player", d: Math.hypot(peer.x - pose.current.x, peer.y - pose.current.z) })),
-    ].filter((item) => item.d < 28).sort((a, b) => a.d - b.d);
+    ].filter((item) => item.d < 80).sort((a, b) => a.d - b.d);
     if (!options.length) return;
     const index = options.findIndex((item) => item.id === target?.id);
     const next = options[(index + 1) % options.length];
@@ -975,6 +1060,7 @@ export function WorldView() {
     if (slot === 2) wsRef.current?.send(JSON.stringify({ t: "encourage" }));
     if (slot === 3 && target) wsRef.current?.send(JSON.stringify({ t: "help", id: target.id }));
     if (slot === 4) dodgeEdge.current += 1;
+    if (slot === 7) setMapOpen(true);
   }
 
   function bringNote(id: string) {
@@ -1025,6 +1111,22 @@ export function WorldView() {
   return (
     <div className={`world3d ${character.calm < 35 ? "stormy" : ""}`} data-testid="world-3d">
       <canvas ref={canvasRef} className="view3d" data-testid="view3d" />
+      <div
+        className="joystick"
+        data-testid="move-stick"
+        onPointerDown={(event) => {
+          event.currentTarget.setPointerCapture(event.pointerId);
+          stick.current = { x: 0, y: 0, id: event.pointerId, ox: event.clientX, oy: event.clientY };
+        }}
+        onPointerMove={(event) => {
+          if (stick.current.id !== event.pointerId) return;
+          stick.current.x = Math.max(-1, Math.min(1, (event.clientX - stick.current.ox) / 42));
+          stick.current.y = Math.max(-1, Math.min(1, (event.clientY - stick.current.oy) / 42));
+        }}
+        onPointerUp={() => {
+          stick.current = { x: 0, y: 0, id: -1, ox: 0, oy: 0 };
+        }}
+      />
       {plates.map((plate) => (
         <div key={plate.id} className="nameplate" style={{ left: plate.x, top: plate.y }}>
           {plate.mark && <b className={plate.mark === "?" ? "mark-q" : "mark-bang"}>{plate.mark}</b>}
@@ -1092,7 +1194,9 @@ export function WorldView() {
         {jobNote && <p>{jobNote}</p>}
         {active.length ? active.map((title) => <p key={title}>{title}</p>) : !job && <p>Find a yellow !</p>}
       </aside>
-      <canvas ref={miniRef} className="minimap" width={140} height={100} data-testid="minimap" />
+      <canvas ref={miniRef} className="minimap" width={140} height={100} data-testid="minimap" onClick={() => setMapOpen(true)} />
+      {atCabin && !homeOpen && <button className="btn talk-btn" type="button" onClick={() => setHomeOpen(true)}>Go inside</button>}
+      {mapOpen && <TownMap name={character.name} onClose={() => setMapOpen(false)} />}
       <div className="action-bar" data-testid="action-bar">
         {actions.map((label, index) => (
           <button key={label} className="slot" type="button" title={`${label} (${index + 1})`} onClick={() => useSlot(index)}>
@@ -1117,7 +1221,7 @@ export function WorldView() {
           <p>{freedHelpers(character.storyFlags).length} helper bees fly in.</p>
           <p>{freedHelpers(character.storyFlags).map((wisp) => wisp.name).join(", ") || "Free a side-quest wisp and it will fly in too."}</p>
           <p>Badge: Hive Hero</p>
-          <button className="btn" type="button" onClick={() => speak("Bumble-BOP! The meadow is humming. The wisps came back as helper bees.")}>Read to me</button>
+          <button className="btn" type="button" onClick={() => speak("Bumble-BOP! The meadow is humming. The wisps came back as helper bees.", "Bumble")}>Read to me</button>
           <button className="btn primary" type="button" onClick={() => {
             game.addFlag("hive-celebrated");
             void reportBadge(character.id, { type: "hive" });
@@ -1128,7 +1232,7 @@ export function WorldView() {
       {!chatOpen && <div className="guide-hint" data-testid="guide-hint">
         <strong>Bumble</strong>
         <p>{hint}</p>
-        <button className="btn" type="button" onClick={() => speak(`Bumble says: ${hint}`)}>Read to me</button>
+        <button className="btn" type="button" onClick={() => speak(hint, "Bumble")}>Read to me</button>
       </div>}
       {emoteOpen && (
         <div className="emote-wheel" data-testid="emote-wheel">
@@ -1137,7 +1241,7 @@ export function WorldView() {
           ))}
         </div>
       )}
-      {near && <button className="btn talk-btn" type="button" onClick={talk}>Talk (E / right-click)</button>}
+      {near && <button className="btn talk-btn" type="button" onClick={talk}>Talk (F / right-click)</button>}
       <div className="chat-box" data-testid="safe-chat">
         {chat.filter((row) => !blocked.includes(row.from) && !blocked.includes(row.fromId ?? "")).map((row, index) => <p key={`${row.from}-${index}`}><b>{row.from}:</b> {row.text}</p>)}
         {chatOpen && chatAllowed && (
@@ -1178,7 +1282,7 @@ export function WorldView() {
                 game.addFlag(beeFlag(job.id));
                 void reportBadge(character.id, { type: "wisp", id: job.id });
               }
-              speak(`${job.giverName} says thank you. ${result.coins} coins. A buzz-note hums home.${freedLine}`);
+              speak(`${job.giverName} says thank you. ${result.coins} coins. A buzz-note hums home.${freedLine}`, job.giverName);
               bringNote(job.id);
               setDoneJobs((ids) => [...ids, job.id]);
               setJob(null);
@@ -1196,13 +1300,13 @@ export function WorldView() {
                     return;
                   }
                   game.claimTurnIn(quest.id);
-                  speak(`${actor.name} gives you ${result.gained} coins. A buzz-note hums home.`);
+                  speak(`${actor.name} gives you ${result.gained} coins. A buzz-note hums home.`, actor.name);
                   bringNote(quest.id);
                 } else {
                   const coins = game.claimTurnIn(quest.id);
                   if (!coins) return;
                   grantGuestTurnIn(coins);
-                  speak(`${actor.name} gives you ${coins} coins. A buzz-note hums home.`);
+                  speak(`${actor.name} gives you ${coins} coins. A buzz-note hums home.`, actor.name);
                   bringNote(quest.id);
                 }
                 playSound("fanfare", character.soundOn);
@@ -1216,7 +1320,7 @@ export function WorldView() {
               setJobHave(0);
               setJobReady(false);
               setJobNote(quest.fact);
-              speak(`${quest.ask} ${quest.fact}`);
+              speak(`${quest.ask} ${quest.fact}`, actor.name);
               setActor(null);
             }}>{quest.ask}</button>
           ))}
@@ -1279,7 +1383,7 @@ export function WorldView() {
               <label>Mouse sensitivity <input type="range" min={0.0008} max={0.006} step={0.0001} value={settings.sensitivity} onChange={(event) => patchSettings({ ...settings, sensitivity: Number(event.target.value) })} /></label>
               <label><input type="checkbox" checked={settings.invertY} onChange={(event) => patchSettings({ ...settings, invertY: event.target.checked })} /> Invert Y</label>
               <label>Camera distance <input type="range" min={3.2} max={16} step={0.2} value={settings.distance} onChange={(event) => patchSettings({ ...settings, distance: Number(event.target.value) })} /></label>
-              <label><input type="checkbox" checked={settings.strafeDefault} onChange={(event) => patchSettings({ ...settings, strafeDefault: event.target.checked })} /> A/D strafe (off = A/D turn unless right mouse is held)</label>
+              <label><input type="checkbox" checked={settings.strafeDefault} onChange={(event) => patchSettings({ ...settings, strafeDefault: event.target.checked })} /> A and D slide sideways. Off means A and D turn.</label>
               <label><input type="checkbox" checked={settings.mouseLook} onChange={(event) => patchSettings({ ...settings, mouseLook: event.target.checked })} /> Mouse-look always on (Esc releases)</label>
               <div className="bind-grid">
                 {(["forward", "back", "strafeLeft", "strafeRight", "strafeLeftAlt", "strafeRightAlt", "jump", "sprint", "dodge", "interact", "talk"] as const).map((name) => (
@@ -1325,6 +1429,17 @@ function openQuest(spot: ActorSpot, game: ReturnType<typeof useGame>) {
     ?? quests.find((quest) => questStatus(scholar, quest) === "available")
     ?? quests.find((quest) => questStatus(scholar, quest) === "complete");
   if (next) game.beginStudy(next.id);
+}
+
+function keepCameraClear(pos: { x: number; y: number; z: number }, focusX: number, focusY: number, focusZ: number) {
+  for (let step = 1; step <= 8; step += 1) {
+    const t = step / 8;
+    const x = pos.x + (focusX - pos.x) * t;
+    const y = pos.y + (focusY - pos.y) * t;
+    const z = pos.z + (focusZ - pos.z) * t;
+    const ground = groundAt(x / WORLD_SCALE, z / WORLD_SCALE) + 0.75;
+    if (y < ground) pos.y += (ground - y) / Math.max(0.25, t);
+  }
 }
 
 function approachAngle(current: number, target: number, amount: number) {

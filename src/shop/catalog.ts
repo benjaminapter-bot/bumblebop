@@ -42,6 +42,7 @@ export const SHOP: ShopItem[] = [
   { id: "shelf", name: "Trophy shelf", kind: "home", price: 10, blurb: "A shelf for tiny prizes." },
   { id: "garden", name: "Tomato patch", kind: "home", price: 10, blurb: "Three red tomatoes." },
   { id: "bed", name: "Little bed", kind: "home", price: 12, blurb: "A place to pretend to nap." },
+  { id: "pet-bed", name: "Pet bed", kind: "home", price: 8, blurb: "A soft bed for a puppy, kitten, or tiny dragon." },
   { id: "tank", name: "Fish tank", kind: "home", price: 14, blurb: "One orange fish swims inside." },
   { id: "kind-cap", name: "Kindness cap", kind: "wear", slot: "hat", price: 0, craft: true, blurb: "A soft cap from the Kind Friend badge." },
   { id: "streak-star", name: "Streak star", kind: "wear", slot: "hat", price: 0, craft: true, blurb: "A little star from five brave first tries." },
@@ -82,6 +83,28 @@ export function tryPurchase(coins: number, owned: string[], itemId: string, leve
   if (owned.includes(itemId)) return { ok: false, coins, error: "You already have this." };
   if (coins < item.price) return { ok: false, coins, error: "Save a few more coins." };
   return { ok: true, coins: coins - item.price };
+}
+
+export const WALL_COLORS = ["#ffe4f2", "#e7fff4", "#fff4d6", "#efe4ff", "#e7f4ff", "#fff7ef"];
+export const FLOOR_COLORS = ["#f3d2a8", "#d7ecc8", "#f7c6d8", "#d5e4f5", "#efe6ff"];
+
+export interface HouseStyle {
+  wall: string;
+  floor: string;
+}
+
+export const DEFAULT_HOUSE: HouseStyle = { wall: "#fff7ef", floor: "#f3d2a8" };
+
+export function cleanHouseStyle(value: unknown): HouseStyle {
+  const raw = (value ?? {}) as Partial<HouseStyle>;
+  return {
+    wall: WALL_COLORS.includes(raw.wall ?? "") ? raw.wall! : DEFAULT_HOUSE.wall,
+    floor: FLOOR_COLORS.includes(raw.floor ?? "") ? raw.floor! : DEFAULT_HOUSE.floor,
+  };
+}
+
+export function moveHomeItem(items: PlacedItem[], id: string, x: number, z: number): PlacedItem[] {
+  return items.map((item) => (item.id === id ? { ...item, x, z } : item));
 }
 
 export function sanitizeHome(items: PlacedItem[], owned: string[]): PlacedItem[] {

@@ -1,5 +1,6 @@
 import { QUEST_BY_ID } from "../data/quests";
 import { ZONES } from "../data/zones";
+import townData from "./brighton.json";
 
 export const TILE = 16;
 export const MAP_W = 110;
@@ -20,7 +21,10 @@ export type Tile =
   | "haven"
   | "gallery"
   | "flower"
-  | "bridge";
+  | "bridge"
+  | "road"
+  | "park"
+  | "yard";
 
 const SOLID = new Set<Tile>(["water", "tree", "rock"]);
 
@@ -46,7 +50,7 @@ export const REGIONS: RegionBox[] = [
   { id: "forge-of-code", name: "Forge of Code", floor: "forge", x: 74, y: 54, w: 20, h: 14 },
 ];
 
-export const SPAWN = { x: 55 * TILE + 8, y: 39 * TILE + 8 };
+export const SPAWN = { x: townData.center.x * TILE + 8, y: townData.center.y * TILE + 8 };
 
 function hash(x: number, y: number): number {
   return Math.abs((x * 73 + y * 151 + 19) % 97);
@@ -91,12 +95,70 @@ function build(): Tile[] {
   for (let y = 3; y < MAP_H - 3; y += 1) {
     for (let x = 3; x < MAP_W - 3; x += 1) {
       const tile = tiles[y * MAP_W + x];
-      if (tile === "grass" && hash(x, y) % 9 === 0) tiles[y * MAP_W + x] = "tree";
       if (tile === "snow" && hash(x, y) % 11 === 0) tiles[y * MAP_W + x] = "rock";
       if (tile === "grove" && hash(x, y) % 7 === 0) tiles[y * MAP_W + x] = "flower";
     }
   }
+  paintTown(tiles);
   return tiles;
+}
+
+function stamp(tiles: Tile[], x: number, y: number, radius: number, tile: Tile) {
+  const r2 = radius * radius;
+  for (let iy = Math.max(2, Math.floor(y - radius)); iy < Math.min(MAP_H - 2, Math.ceil(y + radius)); iy += 1) {
+    for (let ix = Math.max(2, Math.floor(x - radius)); ix < Math.min(MAP_W - 2, Math.ceil(x + radius)); ix += 1) {
+      if ((ix + 0.5 - x) ** 2 + (iy + 0.5 - y) ** 2 > r2) continue;
+      const index = iy * MAP_W + ix;
+      if (tile === "road" && tiles[index] === "water") tiles[index] = "bridge";
+      else if (tiles[index] !== "water" || tile === "water") tiles[index] = tile;
+    }
+  }
+}
+
+function fillPoly(tiles: Tile[], pts: number[][], tile: Tile) {
+  if (pts.length < 3) return;
+  const ys = pts.map((point) => point[1]);
+  const y0 = Math.max(2, Math.floor(Math.min(...ys)));
+  const y1 = Math.min(MAP_H - 2, Math.ceil(Math.max(...ys)));
+  for (let y = y0; y < y1; y += 1) {
+    const spans: number[] = [];
+    for (let i = 0; i < pts.length; i += 1) {
+      const [x1, yy1] = pts[i];
+      const [x2, yy2] = pts[(i + 1) % pts.length];
+      if ((yy1 <= y && y < yy2) || (yy2 <= y && y < yy1)) {
+        if (yy2 !== yy1) spans.push(x1 + ((y - yy1) * (x2 - x1)) / (yy2 - yy1));
+      }
+    }
+    spans.sort((a, b) => a - b);
+    for (let i = 0; i + 1 < spans.length; i += 2) {
+      for (let x = Math.max(2, Math.floor(spans[i])); x < Math.min(MAP_W - 2, Math.ceil(spans[i + 1])); x += 1) {
+        tiles[y * MAP_W + x] = tile;
+      }
+    }
+  }
+}
+
+function paintTown(tiles: Tile[]) {
+  for (const park of townData.parks) fillPoly(tiles, park.p, "park");
+  for (const water of townData.water) {
+    if (water.k === "canal" || water.k === "water") fillPoly(tiles, water.p, "water");
+  }
+  for (const road of townData.roads) {
+    const radius = road.r === 2 ? 0.9 : road.r === 1 ? 0.65 : road.r === 3 ? 0.3 : 0.42;
+    const tile: Tile = road.r === 3 ? "path" : "road";
+    for (let i = 1; i < road.p.length; i += 1) {
+      const [x1, y1] = road.p[i - 1];
+      const [x2, y2] = road.p[i];
+      const steps = Math.max(1, Math.ceil(Math.hypot(x2 - x1, y2 - y1) * 3));
+      for (let step = 0; step <= steps; step += 1) {
+        const t = step / steps;
+        stamp(tiles, x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, radius, tile);
+      }
+    }
+  }
+  for (const lot of townData.houses) stamp(tiles, lot[0], lot[1], 0.45, "yard");
+  for (const lot of townData.cabins) stamp(tiles, lot[0], lot[1], 0.45, "yard");
+  stamp(tiles, townData.cabin.x, townData.cabin.y, 0.45, "yard");
 }
 
 export const TILES = build();
@@ -156,8 +218,7 @@ export function worldActors(): ActorSpot[] {
   actors.push({ id: "banker-penny", name: "Penny the Pig", kind: "npc", x: SPAWN.x - 30, y: SPAWN.y - 36, zoneId: "safe-haven" });
   actors.push({ id: "baker-oto", name: "Baker Oto", kind: "npc", x: SPAWN.x + 20, y: SPAWN.y - 50, zoneId: "safe-haven" });
   actors.push({ id: "sunny-fair", name: "Sunny", kind: "npc", x: SPAWN.x + 70, y: SPAWN.y - 40, zoneId: "safe-haven" });
-  actors.push({ id: "home-door", name: "My House", kind: "npc", x: SPAWN.x + 110, y: SPAWN.y - 20, zoneId: "safe-haven" });
-  actors.push({ id: "breath", name: "Breathing stone", kind: "breath", ...spot(haven, 0, 2) });
+  actors.push({ id: "breath", name: "Rest stone", kind: "breath", ...spot(haven, 0, 2) });
   actors.push({ id: "journal", name: "Quiet bench", kind: "journal", ...spot(haven, 2, 2) });
   actors.push({ id: "sign", name: "For families", kind: "sign", ...spot(haven, 3, 1) });
   const grove = byId["grove-of-hearts"];

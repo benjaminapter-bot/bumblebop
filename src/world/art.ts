@@ -16,6 +16,9 @@ const palette = {
   rock: ["#66717c", "#9aa7b2", "#d5dde4", "#3e4650"],
   flower: ["#214232", "#e07a8a", "#f2e27a", "#f7f3ea"],
   bridge: ["#6b5340", "#c2a36a", "#3d2a1c", "#8d6b45"],
+  road: ["#5c6168", "#8d929a", "#d9d4c8", "#3e444c"],
+  park: ["#2f6a40", "#7fbf6a", "#d7e7a4", "#e07a8a"],
+  yard: ["#3e8a4c", "#8ed07a", "#f7e7c6", "#c4a06a"],
 };
 
 function sheet(draw: (ctx: CanvasRenderingContext2D) => void, w: number, h: number): HTMLCanvasElement {

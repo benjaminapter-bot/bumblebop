@@ -152,6 +152,7 @@ const SHOP_USES: ItemUse[] = [
   { id: "shelf", kind: "decor", forText: "Put this shelf in your house for small prizes." },
   { id: "garden", kind: "decor", forText: "Put this tomato patch in your house garden." },
   { id: "bed", kind: "decor", effect: "heart", forText: "Rest in this bed at home to fill your hearts." },
+  { id: "pet-bed", kind: "decor", forText: "Put this pet bed in your house so your pet can nap." },
   { id: "tank", kind: "decor", forText: "Put this fish tank in your house." },
   { id: "poster", kind: "decor", forText: "Hang this poster on your house wall." },
   { id: "kind-cap", kind: "wear", effect: "picnic", forText: "Wear this cap from the Kind Friend badge. Friends can sit with you." },

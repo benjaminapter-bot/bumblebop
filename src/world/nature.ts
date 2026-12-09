@@ -1,26 +1,10 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { MAP_H, MAP_W, TILE, TILES, type Tile } from "./map";
+import { MAP_H, MAP_W, TILE, TILES } from "./map";
+import { bridgeTiles, buildTerrainMesh, groundAt, waterTiles } from "./terrain";
+import { addTown } from "./town";
 
 const windTime = { value: 0 };
-
-const BASE: Record<Tile, string> = {
-  grass: "#3b7a45",
-  path: "#b08958",
-  water: "#1d6a86",
-  snow: "#e7eef5",
-  rock: "#8b97a3",
-  tree: "#3b7a45",
-  book: "#4a3568",
-  lab: "#1f6d74",
-  market: "#a85a32",
-  forge: "#5a342c",
-  grove: "#3e7a55",
-  haven: "#3f8f62",
-  gallery: "#6a3d78",
-  flower: "#4e8a58",
-  bridge: "#a68448",
-};
 
 function hash(x: number, y: number) {
   return Math.abs((x * 73 + y * 151 + 19) % 97);
@@ -83,44 +67,6 @@ function grassBladeTexture() {
     ctx.stroke();
   }
   return canvasTexture(canvas);
-}
-
-function rgbOf(hex: string): [number, number, number] {
-  return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
-}
-
-function groundTexture() {
-  const cell = 4;
-  const width = MAP_W * cell;
-  const height = MAP_H * cell;
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return canvasTexture(canvas);
-  const image = ctx.createImageData(width, height);
-  const pixels = image.data;
-  const lookup = new Map<Tile, [number, number, number]>(Object.entries(BASE).map(([tile, hex]) => [tile as Tile, rgbOf(hex)]));
-  for (let y = 0; y < height; y += 1) {
-    const tileY = Math.min(MAP_H - 1, Math.floor(y / cell));
-    for (let x = 0; x < width; x += 1) {
-      const tileX = Math.min(MAP_W - 1, Math.floor(x / cell));
-      const tile = TILES[tileY * MAP_W + tileX];
-      const base = lookup.get(tile) ?? [60, 120, 70];
-      const wave = Math.sin(x * 0.17 + y * 0.11) * 14 + Math.sin(x * 0.05 - y * 0.04) * 10;
-      const speckle = ((x * 17 + y * 29) % 9) - 4;
-      const index = (y * width + x) * 4;
-      pixels[index] = Math.max(0, Math.min(255, base[0] + wave * 0.55 + speckle));
-      pixels[index + 1] = Math.max(0, Math.min(255, base[1] + wave + speckle));
-      pixels[index + 2] = Math.max(0, Math.min(255, base[2] + wave * 0.35 + speckle));
-      pixels[index + 3] = 255;
-    }
-  }
-  ctx.putImageData(image, 0, 0);
-  const texture = canvasTexture(canvas);
-  texture.magFilter = THREE.LinearFilter;
-  texture.minFilter = THREE.LinearMipmapLinearFilter;
-  return texture;
 }
 
 function windy(material: THREE.Material, strength: number) {
@@ -282,16 +228,29 @@ function plant(kind: Kind, cast: boolean) {
 }
 
 export function dressMeadow(scene: THREE.Scene, castShadows: boolean, worldScale: number, groundY: number) {
-  const spanX = MAP_W * TILE * worldScale;
-  const spanZ = MAP_H * TILE * worldScale;
-  const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(spanX, spanZ),
-    new THREE.MeshLambertMaterial({ map: groundTexture() }),
-  );
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.set(spanX / 2, groundY - 0.02, spanZ / 2);
+  const ground = new THREE.Mesh(buildTerrainMesh(), new THREE.MeshLambertMaterial({ vertexColors: true }));
   ground.receiveShadow = true;
   scene.add(ground);
+  const water = new THREE.Mesh(waterSheet(), waterMaterial());
+  scene.add(water);
+  for (const spot of bridgeTiles()) {
+    const deck = new THREE.Group();
+    const board = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.16, 1.5), new THREE.MeshLambertMaterial({ color: "#a56b3a" }));
+    board.position.y = 0.35;
+    const postL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.7, 0.12), new THREE.MeshLambertMaterial({ color: "#5a3a24" }));
+    postL.position.set(-0.9, 0.55, -0.6);
+    const postR = postL.clone();
+    postR.position.z = 0.6;
+    const railL = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.1, 0.1), new THREE.MeshLambertMaterial({ color: "#6b4428" }));
+    railL.position.set(0, 0.85, -0.6);
+    const railR = railL.clone();
+    railR.position.z = 0.55;
+    deck.add(board, postL, postR, railL, railR);
+    deck.position.set(spot.x * worldScale, groundAt(spot.x, spot.y), spot.y * worldScale);
+    scene.add(deck);
+  }
+  addLife(scene, worldScale);
+  addTown(scene);
 
   const kinds = makeKinds();
   const tufts: THREE.Matrix4[] = [];
@@ -304,13 +263,16 @@ export function dressMeadow(scene: THREE.Scene, castShadows: boolean, worldScale
   for (let y = 0; y < MAP_H; y += 1) {
     for (let x = 0; x < MAP_W; x += 1) {
       const tile = TILES[y * MAP_W + x];
-      const wx = (x + 0.5) * TILE * worldScale;
-      const wz = (y + 0.5) * TILE * worldScale;
+      const px = (x + 0.5) * TILE;
+      const py = (y + 0.5) * TILE;
+      const wx = px * worldScale;
+      const wz = py * worldScale;
+      const gy = groundAt(px, py);
       const spin = hash(x, y);
       if (tile === "tree") {
         const kind = kinds[spin % kinds.length];
         const scale = 0.82 + (spin % 7) * 0.08;
-        dummy.position.set(wx + ((spin % 5) - 2) * 0.12, groundY, wz + ((spin % 3) - 1) * 0.12);
+        dummy.position.set(wx + ((spin % 5) - 2) * 0.12, gy, wz + ((spin % 3) - 1) * 0.12);
         dummy.rotation.set(0, (spin % 19) * 0.33, 0);
         dummy.scale.setScalar(scale);
         dummy.updateMatrix();
@@ -319,27 +281,27 @@ export function dressMeadow(scene: THREE.Scene, castShadows: boolean, worldScale
         tint.offsetHSL(0, 0, ((spin % 5) - 2) * 0.03);
         kind.colors.push(tint.clone());
       } else if (tile === "rock" || (tile === "grass" && spin % 19 === 4)) {
-        dummy.position.set(wx, groundY + 0.12, wz);
+        dummy.position.set(wx, gy + 0.12, wz);
         dummy.rotation.set(spin, spin * 0.5, 0);
         dummy.scale.set(0.55 + (spin % 4) * 0.15, 0.35 + (spin % 3) * 0.1, 0.5 + (spin % 5) * 0.1);
         dummy.updateMatrix();
         rocks.push(dummy.matrix.clone());
       } else if ((tile === "grass" || tile === "grove" || tile === "flower" || tile === "haven") && spin % 3 === 0) {
-        dummy.position.set(wx + ((spin % 5) - 2) * 0.2, groundY, wz);
+        dummy.position.set(wx + ((spin % 5) - 2) * 0.2, gy, wz);
         dummy.rotation.set(0, spin, 0);
         dummy.scale.setScalar(0.7 + (spin % 4) * 0.15);
         dummy.updateMatrix();
         tufts.push(dummy.matrix.clone());
       }
       if ((tile === "grass" || tile === "grove") && spin % 8 === 1) {
-        dummy.position.set(wx, groundY, wz);
+        dummy.position.set(wx, gy, wz);
         dummy.rotation.set(0, spin * 0.2, 0);
         dummy.scale.setScalar(0.45 + (spin % 3) * 0.08);
         dummy.updateMatrix();
         bushes.push(dummy.matrix.clone());
       }
       if ((tile === "grass" || tile === "flower" || tile === "grove" || tile === "haven") && spin % 6 === 2) {
-        dummy.position.set(wx, groundY + 0.08, wz);
+        dummy.position.set(wx, gy + 0.08, wz);
         dummy.rotation.set(0, spin, 0);
         dummy.scale.setScalar(0.7);
         dummy.updateMatrix();
@@ -358,7 +320,7 @@ export function dressMeadow(scene: THREE.Scene, castShadows: boolean, worldScale
   let shadeIndex = 0;
   for (const kind of kinds) {
     for (const matrix of kind.places) {
-      dummy.position.set(matrix.elements[12], groundY + 0.03, matrix.elements[14]);
+      dummy.position.set(matrix.elements[12], matrix.elements[13] + 0.03, matrix.elements[14]);
       dummy.rotation.set(-Math.PI / 2, 0, 0);
       const scale = Math.hypot(matrix.elements[0], matrix.elements[1], matrix.elements[2]);
       dummy.scale.set(scale, scale, 1);
@@ -466,5 +428,113 @@ export function dressMeadow(scene: THREE.Scene, castShadows: boolean, worldScale
     sky.position.copy(camera.position);
     sun.position.set(camera.position.x + 14, 26, camera.position.z + 6);
     sunTarget.position.set(camera.position.x, groundY, camera.position.z);
+    const life = scene.userData.life as { clouds: THREE.Mesh[]; birds: THREE.Mesh[]; butterflies: THREE.Mesh[]; leaves: THREE.Mesh[] } | undefined;
+    if (!life) return;
+    const time = windTime.value;
+    life.clouds.forEach((cloud, index) => {
+      cloud.position.x = ((time * 2.4 + index * 38) % 260) - 30;
+    });
+    life.birds.forEach((bird, index) => {
+      const angle = time * 0.35 + index;
+      bird.position.set(90 + Math.cos(angle) * 28, 16 + Math.sin(time + index) * 1.2, 70 + Math.sin(angle) * 22);
+      bird.rotation.y = -angle;
+    });
+    life.butterflies.forEach((bug, index) => {
+      const angle = time * 1.4 + index;
+      bug.position.x += Math.cos(angle) * 0.01;
+      bug.position.y = bug.userData.baseY + Math.sin(time * 6 + index) * 0.18;
+      bug.rotation.y = angle;
+    });
+    life.leaves.forEach((leaf, index) => {
+      leaf.position.y -= 0.01;
+      leaf.rotation.z += 0.02;
+      leaf.position.x += Math.sin(time + index) * 0.005;
+      if (leaf.position.y < 0.4) {
+        leaf.position.y = 8 + (index % 5);
+        leaf.position.x = 20 + (index * 13) % 160;
+      }
+    });
   };
+}
+
+function waterMaterial() {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: { uTime: windTime },
+    vertexShader: `uniform float uTime; varying vec3 vPos;
+      void main(){ vec3 p = position; p.y += sin(position.x * 1.7 + uTime * 1.6) * 0.045; vPos = p;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
+    fragmentShader: `uniform float uTime; varying vec3 vPos;
+      void main(){
+        float band = sin(vPos.x * 0.55 + vPos.z * 0.22 + uTime * 1.3);
+        vec3 deep = vec3(0.08, 0.34, 0.5);
+        vec3 shine = vec3(0.78, 0.92, 0.96);
+        float spark = smoothstep(0.55, 0.95, band);
+        gl_FragColor = vec4(mix(deep, shine, spark * 0.55), 0.88);
+      }`,
+  });
+}
+
+function waterSheet() {
+  const spots = waterTiles();
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const y = 0.55;
+  const half = TILE * 0.125 * 0.52;
+  spots.forEach((spot, index) => {
+    const start = index * 4;
+    positions.push(
+      spot.x - half, y, spot.z - half,
+      spot.x + half, y, spot.z - half,
+      spot.x + half, y, spot.z + half,
+      spot.x - half, y, spot.z + half,
+    );
+    indices.push(start, start + 2, start + 1, start, start + 3, start + 2);
+  });
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+function addLife(scene: THREE.Scene, worldScale: number) {
+  const clouds: THREE.Mesh[] = [];
+  const birds: THREE.Mesh[] = [];
+  const butterflies: THREE.Mesh[] = [];
+  const leaves: THREE.Mesh[] = [];
+  for (let index = 0; index < 6; index += 1) {
+    const cloud = new THREE.Mesh(new THREE.SphereGeometry(4.5 + (index % 3), 8, 6), new THREE.MeshBasicMaterial({ color: "#f7f4ee", transparent: true, opacity: 0.72, depthWrite: false }));
+    cloud.scale.set(2.4, 0.45, 1.2);
+    cloud.position.set(index * 30, 22, 20 + (index % 4) * 28);
+    scene.add(cloud);
+    clouds.push(cloud);
+  }
+  for (let index = 0; index < 8; index += 1) {
+    const peak = new THREE.Mesh(new THREE.ConeGeometry(10 + (index % 3) * 4, 16 + (index % 4) * 3, 5), new THREE.MeshLambertMaterial({ color: index % 2 ? "#8e8a86" : "#6d8f78" }));
+    const edge = index < 4;
+    peak.position.set(edge ? -8 : MAP_W * TILE * worldScale + 8, 4, (index % 4) * 40);
+    scene.add(peak);
+  }
+  for (let index = 0; index < 7; index += 1) {
+    const bird = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.7, 4), new THREE.MeshLambertMaterial({ color: "#2a241c" }));
+    bird.rotation.z = Math.PI / 2;
+    scene.add(bird);
+    birds.push(bird);
+  }
+  for (let index = 0; index < 12; index += 1) {
+    const bug = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.1), new THREE.MeshBasicMaterial({ color: index % 2 ? "#f2c14b" : "#e07a8a", side: THREE.DoubleSide }));
+    bug.position.set(40 + (index * 17) % 120, 2.2, 30 + (index * 11) % 80);
+    bug.userData.baseY = 2.2 + (index % 3) * 0.3;
+    scene.add(bug);
+    butterflies.push(bug);
+  }
+  for (let index = 0; index < 24; index += 1) {
+    const leaf = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.1), new THREE.MeshLambertMaterial({ color: index % 2 ? "#c45a32" : "#d7a24a", side: THREE.DoubleSide }));
+    leaf.position.set(20 + (index * 13) % 160, 6 + (index % 5), 16 + (index * 9) % 120);
+    scene.add(leaf);
+    leaves.push(leaf);
+  }
+  scene.userData.life = { clouds, birds, butterflies, leaves };
 }

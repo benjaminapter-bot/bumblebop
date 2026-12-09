@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { equipOwned, sanitizeHome, tryPurchase, type Outfit, type PlacedItem, type WearSlot } from "../shop/catalog";
+import { cleanHouseStyle, DEFAULT_HOUSE, equipOwned, sanitizeHome, tryPurchase, type HouseStyle, type Outfit, type PlacedItem, type WearSlot } from "../shop/catalog";
 import { chooseGoal, depositJar, emptyJar, type Jar } from "../sim/bag";
 
 export interface WalletState {
@@ -7,6 +7,7 @@ export interface WalletState {
   owned: string[];
   equipped: Outfit;
   home: PlacedItem[];
+  houseStyle: HouseStyle;
   bag: string[];
   jar: Jar;
   pop: number;
@@ -25,15 +26,15 @@ function emit() {
 function readGuest(): WalletState {
   try {
     const raw = JSON.parse(localStorage.getItem(GUEST_KEY) || "") as Partial<WalletState>;
-    return { coins: Number(raw.coins) || 0, owned: raw.owned ?? [], equipped: raw.equipped ?? {}, home: raw.home ?? [], bag: raw.bag ?? [], jar: raw.jar ?? { goal: 0, saved: 0 }, pop: 0 };
+    return { coins: Number(raw.coins) || 0, owned: raw.owned ?? [], equipped: raw.equipped ?? {}, home: raw.home ?? [], houseStyle: cleanHouseStyle(raw.houseStyle), bag: raw.bag ?? [], jar: raw.jar ?? { goal: 0, saved: 0 }, pop: 0 };
   } catch {
-    return { coins: 0, owned: [], equipped: {}, home: [], bag: [], jar: { goal: 0, saved: 0 }, pop: 0 };
+    return { coins: 0, owned: [], equipped: {}, home: [], houseStyle: { ...DEFAULT_HOUSE }, bag: [], jar: { goal: 0, saved: 0 }, pop: 0 };
   }
 }
 
 function saveGuest() {
   if (token) return;
-  localStorage.setItem(GUEST_KEY, JSON.stringify({ coins: state.coins, owned: state.owned, equipped: state.equipped, home: state.home, bag: state.bag, jar: state.jar }));
+  localStorage.setItem(GUEST_KEY, JSON.stringify({ coins: state.coins, owned: state.owned, equipped: state.equipped, home: state.home, houseStyle: state.houseStyle, bag: state.bag, jar: state.jar }));
 }
 
 function pop(gained: number, coins = state.coins) {
@@ -80,6 +81,7 @@ export async function uploadGuestWallet(authToken: string) {
       owned: guest.owned,
       equipped: guest.equipped,
       home: guest.home,
+      houseStyle: guest.houseStyle,
       bag: guest.bag,
       jar: guest.jar,
     }),
@@ -101,7 +103,7 @@ export async function refreshWallet() {
   const res = await fetch("/api/wallet", { headers: headers() });
   if (!res.ok) return;
   const body = await res.json();
-  state = { coins: body.coins ?? 0, owned: body.owned ?? [], equipped: body.equipped ?? {}, home: body.home ?? [], bag: body.bag ?? state.bag, jar: body.jar ?? state.jar, pop: state.pop };
+  state = { coins: body.coins ?? 0, owned: body.owned ?? [], equipped: body.equipped ?? {}, home: body.home ?? [], houseStyle: cleanHouseStyle(body.houseStyle ?? state.houseStyle), bag: body.bag ?? state.bag, jar: body.jar ?? state.jar, pop: state.pop };
   emit();
 }
 
@@ -167,17 +169,18 @@ export async function wearItem(slot: WearSlot, itemId: string | null): Promise<v
   }
 }
 
-export async function saveHomeLayout(items: PlacedItem[]) {
+export async function saveHomeLayout(items: PlacedItem[], style: HouseStyle = state.houseStyle) {
+  const houseStyle = cleanHouseStyle(style);
   if (!token) {
-    state = { ...state, home: sanitizeHome(items, state.owned) };
+    state = { ...state, home: sanitizeHome(items, state.owned), houseStyle };
     saveGuest();
     emit();
     return;
   }
-  const res = await fetch("/api/home", { method: "PUT", headers: headers(), body: JSON.stringify({ items }) });
+  const res = await fetch("/api/home", { method: "PUT", headers: headers(), body: JSON.stringify({ items, wall: houseStyle.wall, floor: houseStyle.floor }) });
   const body = await res.json();
   if (body.ok) {
-    state = { ...state, home: body.home };
+    state = { ...state, home: body.home, houseStyle: cleanHouseStyle(body.houseStyle ?? houseStyle) };
     emit();
   }
 }

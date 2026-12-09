@@ -27,7 +27,7 @@ export const QUICK_PHRASES = [
   "Your turn!",
   "Want to play?",
   "Nice try!",
-  "I need a breath.",
+  "One more try!",
   "Follow me!",
   "Thank you!",
 ];

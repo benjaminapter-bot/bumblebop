@@ -5,6 +5,7 @@ import { REALMS, SHIPPED_REALMS, type TierId } from "../types";
 import { Avatar } from "./Avatar";
 import { GAME_NAME } from "../brand";
 import { uploadGuestWallet } from "../game/wallet";
+import { Credits } from "./Credits";
 
 function BeeMascot() {
   return (
@@ -33,6 +34,7 @@ export function TitleScreen() {
   const [showAccount, setShowAccount] = useState(false);
   const [error, setError] = useState("");
   const [confirm, setConfirm] = useState<string | null>(null);
+  const [credits, setCredits] = useState(false);
 
   useEffect(() => {
     void fetch("/api/realms")
@@ -145,6 +147,8 @@ export function TitleScreen() {
         )}
       </div>
       <button className="btn ghost slim" type="button" onClick={() => setScreen({ name: "parents" })}>For parents and caregivers</button>
+      <button className="btn ghost slim" type="button" onClick={() => setCredits(true)}>Credits</button>
+      {credits && <Credits onClose={() => setCredits(false)} />}
     </div>
   );
 }

@@ -1,9 +1,11 @@
 # Credits
 
-The meadow, trees, ground, grass, and sky are original procedural art drawn in code for Bumblebop. Bark, leaf, and grass patterns are generated in the browser when the world loads. They are not photos, and no third-party 3D models are shipped.
+The Brighton town layout uses OpenStreetMap data for streets, parks, schools, the library, the Erie Canal, the canal trail, water, and business names.
 
-Pixel sprites, portraits, and the bee on the title screen are original too.
+© OpenStreetMap contributors (ODbL)
 
-Ambient music and sound effects are original tones synthesized in the browser with the Web Audio API. No third-party audio files are shipped.
+https://www.openstreetmap.org/copyright
 
-Question text, characters, and the hive story are original to this project.
+Shop names are shown as plain text on generic storefronts. This project does not copy business logos, trademarked artwork, brand fonts, or brand colors.
+
+Houses are original models placed along real residential streets. They are not models of any specific private home, and the game does not show house numbers or residents' names.

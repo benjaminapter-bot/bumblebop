@@ -67,19 +67,26 @@ export function createFigure(robe: string, hair: string, skin: string, accent: s
   legR.position.x = 0.12;
   legR.add(hang(0.14, 0.46, 0.14, robeMat, 0.22));
   hips.add(legL, legR, torso);
+  const skirt = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.46, 8), robeMat);
+  skirt.position.y = 0.42;
+  skirt.visible = false;
+  hips.add(skirt);
   root.add(hips);
+  root.userData.skirt = skirt;
   const bones: Bones = { hips, torso, head, armL, armR, legL, legR, robe: robeMat, skin: skinMat, hair: hairMat, accent: accentMat };
   root.userData.bones = bones;
   return root;
 }
 
-export function paintFigure(group: THREE.Group, robe: string, hair: string, skin: string, accent: string) {
+export function paintFigure(group: THREE.Group, robe: string, hair: string, skin: string, accent: string, body?: "girl" | "boy") {
   const bones = group.userData.bones as Bones | undefined;
   if (!bones) return;
   bones.robe.color.set(robe);
   bones.hair.color.set(hair);
   bones.skin.color.set(skin);
   bones.accent.color.set(accent);
+  const skirt = group.userData.skirt as THREE.Mesh | undefined;
+  if (skirt) skirt.visible = body === "girl";
 }
 
 export function poseFigure(

@@ -6,7 +6,6 @@ import { Hud } from "./components/Hud";
 import { Inventory } from "./components/Inventory";
 import { QuestLog } from "./components/QuestLog";
 import { QuestPlay } from "./components/QuestPlay";
-import { Talents } from "./components/Talents";
 import { TitleScreen } from "./components/TitleScreen";
 import { ParentsPage } from "./components/ParentsPage";
 import { WorldView } from "./components/WorldView";
@@ -36,7 +35,7 @@ function Shell() {
         {(screen.name === "world" || screen.name === "quest" || screen.name === "sheet" || screen.name === "talents" || screen.name === "log" || screen.name === "inventory" || screen.name === "achievements") && <WorldView />}
         {screen.name === "quest" && <div className="quest-layer"><QuestPlay questId={screen.questId} /></div>}
         {screen.name === "sheet" && <div className="quest-layer"><CharacterSheet /></div>}
-        {screen.name === "talents" && <div className="quest-layer"><Talents /></div>}
+        {screen.name === "talents" && <div className="quest-layer"><CharacterSheet /></div>}
         {screen.name === "log" && <div className="quest-layer"><QuestLog /></div>}
         {screen.name === "achievements" && <div className="quest-layer"><AchievementsPanel /></div>}
         {screen.name === "inventory" && <div className="quest-layer"><Inventory /></div>}
@@ -46,7 +45,7 @@ function Shell() {
         <div className="modal-back">
           <div className="panel modal" role="dialog" aria-labelledby="help-title">
             <h2 id="help-title">Welcome to {GAME_NAME}</h2>
-            <p>Walk with W. Press E to talk. A yellow ! is a job.</p>
+            <p>Use W A S D to move. Press F to talk. A yellow ! is a job.</p>
             <p>Finish a job and a buzz-note hums home. Your game stays in this browser.</p>
             <button className="btn primary" type="button" onClick={dismissIntro}>
               Play

@@ -147,7 +147,7 @@ export function mountFamily(
         name: "Gentle Owl",
         classId: "hearthwarden",
         realmId: "apprentice",
-        appearance: { style: "scholar", robe: "#6b4a32", hair: "#4a3428", skin: "#f0c9a0", accent: "#e2b143" },
+        appearance: { style: "scholar", body: "boy", robe: "#6b4a32", hair: "#4a3428", skin: "#f0c9a0", accent: "#e2b143" },
       }),
       role: "parent",
       seenIntro: true,

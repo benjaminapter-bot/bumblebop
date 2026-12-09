@@ -42,7 +42,7 @@ export const DEFAULT_BINDINGS: Bindings = {
   sprint: "ShiftLeft",
   dodge: "KeyV",
   interact: "KeyF",
-  talk: "KeyE",
+  talk: "KeyF",
   target: "Tab",
   chat: "Enter",
   map: "KeyM",
@@ -60,11 +60,11 @@ export const DEFAULT_SETTINGS: ControlSettings = {
   sensitivity: 0.0022,
   invertY: false,
   distance: 8,
-  strafeDefault: true,
+  strafeDefault: false,
   mouseLook: false,
 };
 
-const KEY = "scholars-realm-controls";
+const KEY = "scholars-realm-controls-v2";
 
 export function loadSettings(username?: string | null): ControlSettings {
   try {
@@ -101,5 +101,7 @@ export function labelFor(code: string): string {
   if (code === "Tab") return "Tab";
   if (code.startsWith("Key")) return code.slice(3);
   if (code.startsWith("Digit")) return code.slice(5);
+  if (code === "Slash") return "/";
+  if (code === "NumLock") return "Num Lock";
   return code;
 }

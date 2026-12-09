@@ -111,7 +111,7 @@ export const heartQuests: Quest[] = [
     questions: [
       { id: "heart-choices-q1", type: "mc", prompt: "A small job you can finish today is…", choices: ["Five apples", "Every quest at once", "Nothing", "A long speech"], answer: 0, hint: "One job.", explanation: "Finish one job. The note comes home." },
       { id: "heart-choices-q2", type: "mc", prompt: "The first try misses. You…", choices: ["Try the next catch", "Stop forever", "Lose your bag", "Close the game"], answer: 0, hint: "Another try.", explanation: "The next good catch scores extra." },
-      { id: "heart-choices-q3", type: "mc", prompt: "Dot is still by the trees. You…", choices: ["Finish her apple job", "Rename her", "Leave the apples", "Ask how she feels"], answer: 0, hint: "Pick up the apples.", explanation: "The job turns Dot into a helper bee." },
+      { id: "heart-choices-q3", type: "mc", prompt: "Dot is still by the trees. You…", choices: ["Finish her apple job", "Rename her", "Leave the apples", "Walk past her"], answer: 0, hint: "Pick up the apples.", explanation: "The job turns Dot into a helper bee." },
       { id: "heart-choices-q4", type: "mc", prompt: "After the plates, you get…", choices: ["A spark and some coins", "A lecture", "A lost heart", "A closed door"], answer: 0, hint: "Look for the spark.", explanation: "The door lifts and a few coins pop." },
     ],
   },

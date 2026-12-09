@@ -7,6 +7,19 @@ function box(w: number, h: number, d: number, color: string, x = 0, y = 0, z = 0
   return mesh;
 }
 
+export function createCottage(): THREE.Group {
+  const house = new THREE.Group();
+  house.add(box(2.2, 1.3, 1.6, "#fff4e4", 0, 0.7, 0));
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(1.7, 0.9, 4), new THREE.MeshLambertMaterial({ color: "#e07a8a" }));
+  roof.position.y = 1.7;
+  roof.rotation.y = Math.PI / 4;
+  const door = box(0.42, 0.7, 0.08, "#8a5a32", 0, 0.4, 0.8);
+  const windowL = box(0.28, 0.28, 0.06, "#9fd4f0", -0.55, 0.85, 0.8);
+  const windowR = box(0.28, 0.28, 0.06, "#9fd4f0", 0.55, 0.85, 0.8);
+  house.add(roof, door, windowL, windowR);
+  return house;
+}
+
 export function buildProp(itemId: string): THREE.Group {
   const group = new THREE.Group();
   if (itemId === "rug") {

@@ -1,4 +1,4 @@
-import { CLASS_BY_ID, ITEM_BY_ID, QUEST_BY_ID, TALENT_BY_ID } from "../data";
+import { CLASS_BY_ID, ITEM_BY_ID, QUEST_BY_ID } from "../data";
 import { AVATAR_STYLES } from "../data/appearance";
 import type { Appearance, Character, ClassId, EquipSlot, QuizSession, SaveData, SubjectId } from "../types";
 import { SPAWN } from "../world/map";
@@ -20,9 +20,16 @@ function isHex(value: unknown): value is string {
 function cleanAppearance(value: unknown): Appearance {
   const raw = (value ?? {}) as Partial<Appearance>;
   const styles = new Set(AVATAR_STYLES.map((style) => style.id));
+  const wornRaw = (raw.worn ?? {}) as Record<string, unknown>;
+  const worn: Appearance["worn"] = {};
+  for (const slot of ["hat", "top", "bottom", "shoes", "cape", "glasses"] as const) {
+    if (typeof wornRaw[slot] === "string") worn[slot] = wornRaw[slot];
+  }
   return {
     style: styles.has(raw.style as Appearance["style"]) ? (raw.style as Appearance["style"]) : "scholar",
+    body: raw.body === "boy" ? "boy" : raw.body === "girl" ? "girl" : "boy",
     skin: isHex(raw.skin) ? raw.skin : "#f0c9a0",
+    worn,
     hair: isHex(raw.hair) ? raw.hair : "#a15c2e",
     robe: isHex(raw.robe) ? raw.robe : "#1e3a5f",
     accent: isHex(raw.accent) ? raw.accent : "#e3c27a",
@@ -53,11 +60,6 @@ function cleanCharacter(value: unknown): Character | null {
     };
   }
   const talents: Record<string, number> = {};
-  for (const [id, rank] of Object.entries(raw.talents ?? {})) {
-    const def = TALENT_BY_ID[id];
-    if (!def) continue;
-    talents[id] = Math.max(0, Math.min(def.maxRank, Number(rank) || 0));
-  }
   const equipment: Character["equipment"] = {};
   const slots: EquipSlot[] = ["head", "robe", "hands", "trinket"];
   for (const slot of slots) {
@@ -97,7 +99,7 @@ function cleanCharacter(value: unknown): Character | null {
     hearts: Math.max(0, Math.min(4, Number(raw.hearts ?? 4) || 4)),
     tries: Math.max(0, Math.floor(Number(raw.tries) || 0)),
     journal: Array.isArray(raw.journal) ? raw.journal.filter((entry) => entry && typeof entry.note === "string").slice(0, 40) : [],
-    storyFlags: Array.isArray(raw.storyFlags) ? raw.storyFlags.filter((flag) => typeof flag === "string").slice(0, 160) : [],
+    storyFlags: Array.isArray(raw.storyFlags) ? raw.storyFlags.filter((flag) => typeof flag === "string" && !flag.startsWith("part:") && !flag.startsWith("c:")).slice(0, 160) : [],
     facing: raw.facing === "up" || raw.facing === "left" || raw.facing === "right" ? raw.facing : "down",
   };
 }

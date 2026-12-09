@@ -94,7 +94,7 @@ export function syncOutfit(group: THREE.Group, outfit: Outfit) {
       wing.position.set(0.18, 0.24, 0);
       pet.add(wing);
     }
-    pet.position.set(0.15, 0, -0.85);
+    pet.position.set(0.15, 0.22, -0.85);
     add(group, pet);
     group.userData.pet = pet;
   } else {
@@ -103,9 +103,13 @@ export function syncOutfit(group: THREE.Group, outfit: Outfit) {
   group.userData.outfitNodes = nodes;
 }
 
+export function petHover(time: number) {
+  return 0.22 + Math.sin(time * 7) * 0.04;
+}
+
 export function tickOutfit(group: THREE.Group, time: number) {
   const blade = group.userData.propeller as THREE.Object3D | undefined;
   if (blade) blade.rotation.y = time * 14;
   const pet = group.userData.pet as THREE.Object3D | undefined;
-  if (pet) pet.position.y = Math.sin(time * 7) * 0.04;
+  if (pet) pet.position.y = petHover(time);
 }
