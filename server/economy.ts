@@ -33,6 +33,35 @@ export function mountEconomy(
     res.json({ ...db.wallet(id), ...carry(id) });
   });
 
+  app.post("/api/wallet/import", (req, res) => {
+    const id = userId(req);
+    if (!id) return res.status(401).json({ error: "Log in again." });
+    const add = Math.max(0, Math.min(5000, Math.floor(Number(req.body?.coins) || 0)));
+    const extraOwned = Array.isArray(req.body?.owned)
+      ? req.body.owned.map(String).filter((item: string) => /^[a-z0-9-]{1,40}$/.test(item)).slice(0, 80)
+      : [];
+    const current = db.wallet(id);
+    const owned = [...new Set([...current.owned, ...extraOwned])];
+    const guestEquip = req.body?.equipped;
+    let equipped = { ...(current.equipped as Outfit) };
+    if (guestEquip && typeof guestEquip === "object") {
+      for (const slot of ["hat", "cape", "shirt", "glasses", "pack", "pet"] as WearSlot[]) {
+        const itemId = (guestEquip as Record<string, unknown>)[slot];
+        if (typeof itemId === "string" && owned.includes(itemId)) equipped = equipOwned(equipped, owned, slot, itemId);
+      }
+    }
+    const home = sanitizeHome(Array.isArray(req.body?.home) ? (req.body.home as PlacedItem[]) : (current.home as PlacedItem[]), owned);
+    db.setWallet(id, { coins: current.coins + add, owned, equipped, home });
+    const settings = (db.getSettings(id) as Record<string, unknown> | null) ?? {};
+    const guestBag = Array.isArray(req.body?.bag) ? req.body.bag.map(String).filter((item: string) => /^[a-z0-9-]{1,40}$/.test(item)).slice(0, 40) : [];
+    const bag = [...new Set([...(Array.isArray(settings.bag) ? settings.bag.map(String) : []), ...guestBag])].slice(0, 40);
+    const guestJar = req.body?.jar as { goal?: number; saved?: number } | undefined;
+    const goal = [5, 10, 20].includes(Number(guestJar?.goal)) ? Number(guestJar?.goal) : Number((settings.jar as { goal?: number } | undefined)?.goal) || 0;
+    const saved = Math.max(Number((settings.jar as { saved?: number } | undefined)?.saved) || 0, Math.max(0, Math.min(goal || 20, Math.floor(Number(guestJar?.saved) || 0))));
+    db.saveSettings(id, { ...settings, bag, jar: { goal, saved } });
+    res.json({ ok: true, coins: current.coins + add, owned, bag });
+  });
+
   app.put("/api/bag", (req, res) => {
     const id = userId(req);
     if (!id) return res.status(401).json({ error: "Log in again." });

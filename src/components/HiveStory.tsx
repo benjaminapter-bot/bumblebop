@@ -26,7 +26,7 @@ function CardArt({ art }: { art: (typeof HIVE_STORY)[number]["art"] }) {
   }
   if (art === "wisps") {
     return (
-      <svg viewBox="0 0 160 90" className="story-art" role="img" aria-label="Soft worry wisps holding notes">
+      <svg viewBox="0 0 160 90" className="story-art" role="img" aria-label="Lost sprites holding notes">
         <ellipse cx="40" cy="48" rx="22" ry="16" fill="#d7e7ff" stroke="#2a1a0c" />
         <ellipse cx="100" cy="42" rx="26" ry="18" fill="#eef6ff" stroke="#2a1a0c" />
         <text x="34" y="54" fontSize="18">♪</text>

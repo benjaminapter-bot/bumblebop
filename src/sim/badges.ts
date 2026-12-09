@@ -26,9 +26,9 @@ export const BADGES: BadgeDef[] = [
   { id: "team-player", name: "Team Player", category: "Kindness", emoji: "👥", how: "Finish a group quest." },
   { id: "welcome-wagon", name: "Welcome Wagon", category: "Kindness", emoji: "👋", how: "Greet a new player." },
   { id: "turn-taker", name: "Turn Taker", category: "Kindness", emoji: "🎶", how: "Play your note on a musical bridge." },
-  { id: "calm-breather", name: "Calm Breather", category: "Calm", emoji: "🫧", how: "Finish a bubble breath." },
-  { id: "feelings-explorer", name: "Feelings Explorer", category: "Calm", emoji: "🙂", how: "Name five different feelings." },
-  { id: "wisp-whisperer", name: "Worry Wisp Whisperer", category: "Calm", emoji: "🌫️", how: "Calm a worry wisp." },
+  { id: "calm-breather", name: "Bench Rest", category: "Play", emoji: "🫧", how: "Rest until a heart comes back." },
+  { id: "feelings-explorer", name: "Five Sprites", category: "Play", emoji: "🙂", how: "Help five lost sprites." },
+  { id: "wisp-whisperer", name: "Sprite Helper", category: "Play", emoji: "🐝", how: "Help a lost sprite finish a job." },
   { id: "cozy-corner", name: "Cozy Corner", category: "Calm", emoji: "🛏️", how: "Rest at home or on a bench." },
   { id: "village-visitor", name: "Village Visitor", category: "Explorer", emoji: "🏡", how: "Visit each village." },
   { id: "town-crier", name: "Town Crier", category: "Explorer", emoji: "🏘️", how: "Visit the town." },
@@ -45,29 +45,28 @@ export const BADGES: BadgeDef[] = [
   { id: "piggy-bank", name: "Piggy Bank", category: "Saver", emoji: "🐷", how: "Fill a savings jar you chose." },
   { id: "decorator", name: "Decorator", category: "Home", emoji: "🖼️", how: "Place 10 things in your house." },
   { id: "fashionista", name: "Fashionista", category: "Home", emoji: "🎩", how: "Wear 5 different hats." },
-  { id: "fog-1", name: "Fog Lifter", category: "Story", emoji: "🌤️", how: "Finish the first story chapter." },
-  { id: "fog-2", name: "Path Remembered", category: "Story", emoji: "🗺️", how: "Finish the second story chapter." },
-  { id: "fog-3", name: "Kindness Returns", category: "Story", emoji: "💖", how: "Finish the third story chapter." },
+  { id: "fog-1", name: "Hive Start", category: "Story", emoji: "🌤️", how: "Hear Bumble's story." },
+  { id: "fog-2", name: "Notes Home", category: "Story", emoji: "🗺️", how: "Bring buzz-notes back to the hive." },
+  { id: "fog-3", name: "Meadow Hum", category: "Story", emoji: "💖", how: "Finish the hive story." },
   { id: "hive-hero", name: "Hive Hero", category: "Story", emoji: "🐝", how: "Bring every buzz-note home to the Bumblebop Hive." },
   { id: "came-back", name: "Came Back", category: "Habit", emoji: "📅", how: "Play on three different days. Missing a day is okay." },
   { id: "family-adventure", name: "Family Adventure", category: "Family", emoji: "👨‍👩‍👧", how: "Play in a party with your family." },
   { id: "quest-from-home", name: "Quest from Home", category: "Family", emoji: "🏡", how: "Finish a mini quest your grown-up sent." },
-  { id: "c-calm", name: "Calm", category: "Heart Light", emoji: "🫧", how: "Use a slow breath with a feeling." },
-  { id: "c-curious", name: "Curious", category: "Heart Light", emoji: "🔎", how: "Ask a feeling what it is worried about." },
-  { id: "c-caring", name: "Caring", category: "Heart Light", emoji: "💛", how: "Thank a feeling for trying to help." },
-  { id: "c-confident", name: "Confident", category: "Heart Light", emoji: "⭐", how: "Answer a question on the first try." },
-  { id: "c-brave", name: "Brave", category: "Heart Light", emoji: "🦁", how: "Try again after a miss." },
-  { id: "c-clear", name: "Clear", category: "Heart Light", emoji: "💎", how: "Use a hint, then see what is true." },
-  { id: "c-creative", name: "Creative", category: "Heart Light", emoji: "🎨", how: "Make or mix something new." },
-  { id: "c-connected", name: "Connected", category: "Heart Light", emoji: "🤝", how: "Help or thank a friend." },
-  { id: "heart-shining", name: "Heart Light Shining", category: "Heart Light", emoji: "💖", how: "Show all eight kind qualities." },
+  { id: "c-calm", name: "Rest", category: "Play", emoji: "🫧", how: "Rest until your hearts come back." },
+  { id: "c-curious", name: "Look", category: "Play", emoji: "🔎", how: "Read three questions on your own." },
+  { id: "c-caring", name: "Thanks", category: "Play", emoji: "💛", how: "Say Thank you." },
+  { id: "c-confident", name: "First Tries", category: "Play", emoji: "⭐", how: "Get five answers right in a row." },
+  { id: "c-brave", name: "Try Again", category: "Play", emoji: "🦁", how: "Win a lesson after a miss." },
+  { id: "c-clear", name: "Hint Star", category: "Play", emoji: "💎", how: "Use a hint, then get it right." },
+  { id: "c-creative", name: "Maker", category: "Play", emoji: "🎨", how: "Grow or bake something." },
+  { id: "c-connected", name: "Side by Side", category: "Play", emoji: "🤝", how: "Give a gift or help a friend up." },
+  { id: "heart-shining", name: "All Eight", category: "Play", emoji: "💖", how: "Earn the eight play badges." },
 ];
 
 export const BADGE_BY_ID: Record<string, BadgeDef> = Object.fromEntries(BADGES.map((badge) => [badge.id, badge]));
 
 const VILLAGES = ["grove-of-hearts", "number-peaks", "gallery-of-hues", "library-of-tongues", "lab-of-elements"];
 const CITIES = ["archive-of-ages", "forge-of-code"];
-const FEELINGS = ["happy", "sad", "worried", "proud", "calm", "excited", "tired", "mad"];
 const TOPICS = ["count", "shape", "letter", "rhyme", "time", "pattern"] as const;
 const TOPIC_BADGE: Record<(typeof TOPICS)[number], string> = {
   count: "counting-champ",
@@ -114,7 +113,7 @@ export type BadgeEvent =
   | { type: "group" }
   | { type: "breathe" }
   | { type: "feeling"; name: string }
-  | { type: "wisp" }
+  | { type: "wisp"; id?: string }
   | { type: "rest" }
   | { type: "place"; id: string }
   | { type: "balloon" }
@@ -145,27 +144,52 @@ export function applyBadgeEvent(progress: BadgeProgress, event: BadgeEvent): { p
     if (!BADGE_BY_ID[id] || next.earned.includes(id)) return;
     next.earned.push(id);
   };
+  const playIds = ["calm", "curious", "caring", "confident", "brave", "clear", "creative", "connected"];
+  const grantPlay = (id: string) => {
+    grant(`c-${id}`);
+    if (playIds.every((key) => next.earned.includes(`c-${key}`) || key === id)) grant("heart-shining");
+  };
   if (event.type === "answer") {
     if (event.correct && event.firstTry) next.streak += 1;
     else next.streak = 0;
-    if (next.streak >= 5) grant("first-try-streak");
+    if (next.streak >= 5) {
+      grant("first-try-streak");
+      grantPlay("confident");
+    }
     if (event.correct && event.topic && event.topic in TOPIC_BADGE) grant(TOPIC_BADGE[event.topic as keyof typeof TOPIC_BADGE]);
     if (event.hard) grant("brave-try");
-    if (event.correct && event.usedHint) grant("mistake-master");
-  } else if (event.type === "retryWin") grant("never-give-up");
-  else if (event.type === "phrase" && (event.id === "thanks" || event.id === "nice-job")) {
+    if (event.correct && event.usedHint) {
+      grant("mistake-master");
+      grantPlay("clear");
+    }
+  } else if (event.type === "retryWin") {
+    grant("never-give-up");
+    grantPlay("brave");
+  } else if (event.type === "phrase" && (event.id === "thanks" || event.id === "nice-job")) {
     next.kindWords += 1;
+    if (event.id === "thanks") grantPlay("caring");
     if (next.kindWords >= 3) grant("kind-friend");
   } else if (event.type === "phrase" && event.id === "hi") grant("welcome-wagon");
-  else if (event.type === "gift") grant("gift-giver");
-  else if (event.type === "help") grant("helper");
+  else if (event.type === "gift") {
+    grant("gift-giver");
+    grantPlay("connected");
+  } else if (event.type === "help") {
+    grant("helper");
+    grantPlay("connected");
+  }
   else if (event.type === "group") grant("team-player");
-  else if (event.type === "breathe") grant("calm-breather");
-  else if (event.type === "feeling" && FEELINGS.includes(event.name) && !next.feelings.includes(event.name)) {
-    next.feelings.push(event.name);
+  else if (event.type === "breathe" || event.type === "rest") {
+    grant("cozy-corner");
+    grant("calm-breather");
+    grantPlay("calm");
+  } else if (event.type === "feeling") {
+    /* Old check-ins no longer earn a badge. */
+  } else if (event.type === "wisp") {
+    grant("wisp-whisperer");
+    const spriteId = event.id && /^[a-z0-9-]{1,40}$/.test(event.id) ? event.id : "";
+    if (spriteId && !next.feelings.includes(spriteId)) next.feelings.push(spriteId);
     if (next.feelings.length >= 5) grant("feelings-explorer");
-  } else if (event.type === "wisp") grant("wisp-whisperer");
-  else if (event.type === "rest") grant("cozy-corner");
+  }
   else if (event.type === "place" && !next.places.includes(event.id)) {
     next.places.push(event.id);
     if (VILLAGES.every((id) => next.places.includes(id))) grant("village-visitor");
@@ -178,6 +202,7 @@ export function applyBadgeEvent(progress: BadgeProgress, event: BadgeEvent): { p
     const badge = CRAFT_BADGE[event.profession];
     if (badge) grant(badge);
     if (next.crafts >= 2) grant("profession-spark");
+    grantPlay("creative");
   } else if (event.type === "saveGoal") grant("piggy-bank");
   else if (event.type === "decor") {
     next.decor = Math.max(next.decor, event.count);
@@ -192,7 +217,10 @@ export function applyBadgeEvent(progress: BadgeProgress, event: BadgeEvent): { p
     if (next.story >= 3) grant("fog-3");
   } else if (event.type === "read" && event.solo) {
     next.soloReads += 1;
-    if (next.soloReads >= 3) grant("super-reader");
+    if (next.soloReads >= 3) {
+      grant("super-reader");
+      grantPlay("curious");
+    }
   } else if (event.type === "turn") grant("turn-taker");
   else if (event.type === "family") grant("family-adventure");
   else if (event.type === "homeQuest") grant("quest-from-home");

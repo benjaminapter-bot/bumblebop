@@ -49,7 +49,7 @@ export const ITEMS: Item[] = [
   { id: "plein-cloak", name: "Plein-Air Cloak", slot: "robe", rarity: "rare", subject: "art", look: "cloak", tint: "#7a4e2a", description: "A light cloak for painting outside while the light is still telling the truth." },
   { id: "contrast-brooch", name: "Contrast Brooch", slot: "trinket", rarity: "rare", subject: "art", look: "gem", description: "Half polished silver, half matte charcoal. Your eye goes to the seam." },
   { id: "living-brush", name: "Living Brush", slot: "trinket", rarity: "epic", subject: "art", look: "book", description: "A brush that quivers when a composition is almost, but not quite, balanced." },
-  { id: "feeling-ribbon", name: "Ribbon of Names", slot: "head", rarity: "common", subject: "heart", look: "ribbon", description: "A soft ribbon stitched with words for weather inside the chest." },
+  { id: "feeling-ribbon", name: "Trail Ribbon", slot: "head", rarity: "common", subject: "heart", look: "ribbon", description: "A bright ribbon for marking a path." },
   { id: "breath-charm", name: "Box-Breath Charm", slot: "trinket", rarity: "uncommon", subject: "heart", look: "gem", description: "A square bead you can count on: in, hold, out, hold." },
   { id: "empathy-cloak", name: "Cloak of the Second Lantern", slot: "robe", rarity: "uncommon", subject: "heart", look: "cloak", tint: "#8d3d4a", description: "Warm cloth for standing beside someone without taking over their story." },
   { id: "mend-cuffs", name: "Cuffs of Repair", slot: "hands", rarity: "rare", subject: "heart", look: "cuffs", description: "Plain cuffs that remind you an apology can name a next step." },

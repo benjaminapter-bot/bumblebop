@@ -161,7 +161,7 @@ export function worldActors(): ActorSpot[] {
   actors.push({ id: "journal", name: "Quiet bench", kind: "journal", ...spot(haven, 2, 2) });
   actors.push({ id: "sign", name: "For families", kind: "sign", ...spot(haven, 3, 1) });
   const grove = byId["grove-of-hearts"];
-  actors.push({ id: "wisp", name: "Worry Wisp", kind: "wisp", ...spot(grove, 1, 3) });
+  actors.push({ id: "wisp", name: "Lost sprite", kind: "wisp", ...spot(grove, 1, 3) });
   const peaks = byId["number-peaks"];
   actors.push({ id: "ratio-puzzle", name: "Ratio lanterns", kind: "puzzle", ...spot(peaks, 0, 3) });
   return actors;

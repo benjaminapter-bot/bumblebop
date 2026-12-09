@@ -6,8 +6,6 @@ import { makeCharacter } from "../src/game/logic";
 import { emptyBadgeProgress, type BadgeProgress } from "../src/sim/badges";
 import type { AccountDb } from "./db";
 
-const FEELINGS = new Set(["happy", "sad", "worried", "proud", "calm", "excited", "tired", "mad", "glad"]);
-
 export function mountFamily(
   app: Express,
   db: AccountDb,
@@ -129,16 +127,6 @@ export function mountFamily(
     const id = kidId(req);
     if (!id) return res.status(401).json({ error: "Log in again." });
     db.addPlay(id, new Date().toISOString().slice(0, 10), 60);
-    res.json({ ok: true });
-  });
-
-  app.post("/api/feelings", (req, res) => {
-    const id = kidId(req);
-    if (!id) return res.status(401).json({ error: "Log in again." });
-    const feeling = String(req.body?.feeling ?? "");
-    if (!FEELINGS.has(feeling)) return res.status(400).json({ error: "Pick a feeling from the list." });
-    const tool = req.body?.tool ? String(req.body.tool).slice(0, 24) : null;
-    db.addFeeling(id, new Date().toISOString().slice(0, 10), feeling, tool);
     res.json({ ok: true });
   });
 

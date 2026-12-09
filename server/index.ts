@@ -122,15 +122,20 @@ app.get("/api/realms", (_req, res) => {
 app.post("/api/register", (req, res) => {
   const username = String(req.body?.username ?? "").trim();
   const password = String(req.body?.password ?? "");
+  const email = String(req.body?.email ?? "").trim();
   if (!/^[A-Za-z][A-Za-z0-9_]{2,15}$/.test(username)) {
-    res.status(400).json({ error: "Use 3–16 letters, numbers, or underscores." });
+    res.status(400).json({ error: "Use 3 to 16 letters or numbers." });
     return;
   }
   if (password.length < 6) {
-    res.status(400).json({ error: "Use at least 6 characters." });
+    res.status(400).json({ error: "Use at least 6 letters." });
     return;
   }
-  const created = db.createUser(username, bcrypt.hashSync(password, 10));
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    res.status(400).json({ error: "Add a grown-up's email. We only use it to save the game." });
+    return;
+  }
+  const created = db.createUser(username, bcrypt.hashSync(password, 10), null, email);
   if (!created) {
     res.status(409).json({ error: "That name is already taken." });
     return;

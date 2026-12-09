@@ -11,7 +11,6 @@ export function ParentsPage({ onBack }: { onBack: () => void }) {
   const [dash, setDash] = useState<{
     play: { todayMinutes: number; weekMinutes: number };
     skills: { skills: { id: string; label: string; tried: number; firstTryPercent: number; trend: string }[] };
-    feelings: { day: string; feeling: string }[];
     children: { id: string; name: string; role?: string }[];
   } | null>(null);
 
@@ -86,8 +85,6 @@ export function ParentsPage({ onBack }: { onBack: () => void }) {
             {(dash.skills?.skills ?? []).map((skill) => (
               <p key={skill.id}>{skill.label}: {skill.tried ? `${skill.firstTryPercent}% right on the first try. ${skill.trend}` : "Not tried yet."}</p>
             ))}
-            <h2>Feelings named</h2>
-            {dash.feelings?.length ? dash.feelings.slice(0, 8).map((row, index) => <p key={`${row.day}-${index}`}>{row.day}: {row.feeling}</p>) : <p>None yet.</p>}
             <h2>Family play</h2>
             {dash.children?.some((child) => child.role === "parent" || child.name === "Gentle Owl") ? (
               <p>Gentle Owl is ready. Choose them from the character list to play beside your child.</p>
@@ -100,14 +97,13 @@ export function ParentsPage({ onBack }: { onBack: () => void }) {
       </section>
       <h2>Practices inside the game</h2>
       <ul>
-        <li>Box breathing: a simple paced breath, in four, hold four, out four, hold four. Players may stop or shorten it.</li>
-        <li>5-4-3-2-1 grounding: noticing senses in the present, as a game of tapping, not a test.</li>
-        <li>Reframing: choosing a balanced thought instead of an all-or-nothing one. This is a gentle introduction, not a clinical program.</li>
-        <li>Feelings vocabulary and a feelings wheel, so emotions can be named without shame.</li>
-        <li>Empathy and repair: dialogue choices about listening, apologizing, asking for help, and boundaries.</li>
-        <li>Cooperative play: encouragement and helping a friend up. Low calm makes the picture stormy and movement slightly wobbly. It never takes away progress or calls the player a failure.</li>
+        <li>Sharing: giving an item a character asked for moves their job forward and can open a small reward.</li>
+        <li>Lost sprites: finishing a gather job turns that sprite into a helper bee.</li>
+        <li>Patience: standing on the pressure plates lifts a gate. More friends on the plates shortens the wait.</li>
+        <li>Trying again: in tomato catch, a catch after a miss scores one extra point. The game does not scold.</li>
+        <li>Teamwork: helper buddies can fill empty plates, and friends make the gate faster.</li>
       </ul>
-      <p>The story, the Fog of Forgetting, and every character are original fiction. Question sets are written for this game at four realm difficulties, from elementary ideas through a college introduction.</p>
+      <p>The hive story and every character are original fiction. Little Meadow is the realm kids play. Other realms stay in the data and are not on the start screen.</p>
     </div>
   );
 }

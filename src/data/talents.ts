@@ -1,5 +1,4 @@
 import type { SubjectId, Talent, TalentEffect } from "../types";
-import { SUBJECT_LABEL } from "./subjects";
 
 interface TreeFlavor {
   subject: SubjectId;
@@ -29,11 +28,7 @@ const TREES: TreeFlavor[] = [
     strike: ["Exact Blow", "A correct answer lands with the weight of a proof."],
     mastery: ["Proof Garden", "Careful work counts extra toward mastery."],
     cap: ["Prime Focus", "When the numbers matter most, nothing extra survives your attention."],
-    capEffects: [
-      { kind: "bossDamage", perRank: 8, subject: "math" },
-      { kind: "eliminate", perRank: 1, subject: "math" },
-      { kind: "perfectXp", perRank: 0.2, subject: "math" },
-    ],
+    capEffects: [{ kind: "perfectXp", perRank: 0.25, subject: "math" }],
   },
   {
     subject: "science",
@@ -47,11 +42,7 @@ const TREES: TreeFlavor[] = [
     strike: ["Catalyst Strike", "The right conclusion hits harder than a wild guess."],
     mastery: ["Careful Method", "Trials you mostly understand settle deeper."],
     cap: ["Catalyst", "Your best work speeds the reaction in every science trial."],
-    capEffects: [
-      { kind: "xp", perRank: 0.1, subject: "science" },
-      { kind: "hint", perRank: 1, subject: "science" },
-      { kind: "bossDamage", perRank: 5, subject: "science" },
-    ],
+    capEffects: [{ kind: "bossDefense", perRank: 10, subject: "science" }],
   },
   {
     subject: "history",
@@ -65,11 +56,7 @@ const TREES: TreeFlavor[] = [
     strike: ["Cited Blow", "A sourced answer strikes cleaner."],
     mastery: ["Historiography", "Strong quizzes add an extra mark in the ledger."],
     cap: ["Primary Source", "You go back to the moment itself."],
-    capEffects: [
-      { kind: "retry", perRank: 1, subject: "history" },
-      { kind: "mastery", perRank: 1, subject: "history" },
-      { kind: "xp", perRank: 0.1, subject: "history" },
-    ],
+    capEffects: [{ kind: "perfectXp", perRank: 0.2, subject: "history" }],
   },
   {
     subject: "language",
@@ -83,11 +70,7 @@ const TREES: TreeFlavor[] = [
     strike: ["Keen Phrase", "The precise word lands like a well-thrown line."],
     mastery: ["Close Reading", "When you mostly understand a passage, it counts for more."],
     cap: ["Silver Tongue", "In the library, your wording turns luck toward you."],
-    capEffects: [
-      { kind: "hint", perRank: 1, subject: "language" },
-      { kind: "xp", perRank: 0.1, subject: "language" },
-      { kind: "gold", perRank: 0.1 },
-    ],
+    capEffects: [{ kind: "perfectXp", perRank: 0.2, subject: "language" }],
   },
   {
     subject: "economics",
@@ -101,11 +84,7 @@ const TREES: TreeFlavor[] = [
     strike: ["Shrewd Blow", "You spend effort only where it changes the price."],
     mastery: ["Balanced Books", "A solid quiz writes an extra correct line."],
     cap: ["Compound Interest", "Good choices keep paying you."],
-    capEffects: [
-      { kind: "gold", perRank: 0.12 },
-      { kind: "xp", perRank: 0.08, subject: "economics" },
-      { kind: "perfectXp", perRank: 0.15, subject: "economics" },
-    ],
+    capEffects: [{ kind: "perfectXp", perRank: 0.2, subject: "economics" }],
   },
   {
     subject: "computing",
@@ -119,11 +98,7 @@ const TREES: TreeFlavor[] = [
     strike: ["Runtime Strike", "A correct trace hits the golem where it loops."],
     mastery: ["Test Coverage", "A mostly passing suite deepens mastery."],
     cap: ["Clean Compile", "In the forge, your builds come out sharper."],
-    capEffects: [
-      { kind: "retry", perRank: 1, subject: "computing" },
-      { kind: "eliminate", perRank: 1, subject: "computing" },
-      { kind: "bossDefense", perRank: 8, subject: "computing" },
-    ],
+    capEffects: [{ kind: "bossDefense", perRank: 10, subject: "computing" }],
   },
   {
     subject: "art",
@@ -137,11 +112,7 @@ const TREES: TreeFlavor[] = [
     strike: ["Bold Stroke", "A true observation hits with the whole brush."],
     mastery: ["Study from Life", "Quizzes you mostly read correctly settle in."],
     cap: ["Masterstroke", "In the gallery, light arranges itself for you."],
-    capEffects: [
-      { kind: "xp", perRank: 0.12, subject: "art" },
-      { kind: "hint", perRank: 1, subject: "art" },
-      { kind: "bossHp", perRank: 20, subject: "art" },
-    ],
+    capEffects: [{ kind: "bossDefense", perRank: 8, subject: "art" }],
   },
   {
     subject: "heart",
@@ -155,11 +126,7 @@ const TREES: TreeFlavor[] = [
     strike: ["Clear Word", "A balanced sentence lands more softly and more truly."],
     mastery: ["Felt Sense", "When you mostly understand, the grove keeps an extra mark."],
     cap: ["Open Hearth", "In matters of the heart, your calm reaches the people beside you."],
-    capEffects: [
-      { kind: "calm", perRank: 12, subject: "heart" },
-      { kind: "mercy", perRank: 1, subject: "heart" },
-      { kind: "xp", perRank: 0.1, subject: "heart" },
-    ],
+    capEffects: [{ kind: "perfectXp", perRank: 0.2, subject: "heart" }],
   },
 ];
 
@@ -177,20 +144,34 @@ function talent(
   return { id: `${subject}-${key}`, tree: subject, name, flavor, tier, col, maxRank, requires, effects };
 }
 
-export const TALENTS: Talent[] = TREES.flatMap((tree) => [
-  talent(tree.subject, "xp", tree.xp[0], tree.xp[1], 1, 0, 3, 0, [
-    { kind: "xp", perRank: 0.08, subject: tree.subject },
-  ]),
-  talent(tree.subject, "eye", tree.eye[0], tree.eye[1], 1, 1, 2, 0, [{ kind: "eliminate", perRank: 1 }]),
-  talent(tree.subject, "hint", tree.hint[0], tree.hint[1], 1, 2, 2, 0, [{ kind: "hint", perRank: 1 }]),
-  talent(tree.subject, "retry", tree.retry[0], tree.retry[1], 2, 0, 2, 5, [{ kind: "retry", perRank: 1 }]),
-  talent(tree.subject, "gold", tree.gold[0], tree.gold[1], 2, 1, 3, 5, [{ kind: "gold", perRank: 0.08 }]),
-  talent(tree.subject, "mercy", tree.mercy[0], tree.mercy[1], 2, 2, 2, 5, [{ kind: "mercy", perRank: 1 }]),
-  talent(tree.subject, "hp", tree.hp[0], tree.hp[1], 3, 0, 3, 10, [{ kind: "bossHp", perRank: 25 }]),
-  talent(tree.subject, "strike", tree.strike[0], tree.strike[1], 3, 1, 3, 10, [{ kind: "bossDamage", perRank: 6 }]),
-  talent(tree.subject, "mastery", tree.mastery[0], tree.mastery[1], 3, 2, 2, 10, [{ kind: "mastery", perRank: 1 }]),
-  talent(tree.subject, "cap", tree.cap[0], tree.cap[1], 4, 1, 1, 15, tree.capEffects),
-]);
+const KID_TREE: Record<SubjectId, string> = {
+  math: "number",
+  science: "science",
+  history: "story",
+  language: "word",
+  economics: "shop",
+  computing: "robot",
+  art: "art",
+  heart: "helper",
+};
+
+export const TALENTS: Talent[] = TREES.flatMap((tree) => {
+  const topic = KID_TREE[tree.subject];
+  return [
+    talent(tree.subject, "xp", "More stars", `${topic} lessons give a few more stars.`, 1, 0, 3, 0, [
+      { kind: "xp", perRank: 0.08, subject: tree.subject },
+    ]),
+    talent(tree.subject, "eye", "Cross one out", "One wrong button goes away.", 1, 1, 2, 0, [{ kind: "eliminate", perRank: 1, subject: tree.subject }]),
+    talent(tree.subject, "hint", "A hint", "You can peek at one hint.", 1, 2, 2, 0, [{ kind: "hint", perRank: 1, subject: tree.subject }]),
+    talent(tree.subject, "retry", "Try again", "You get another try.", 2, 0, 2, 5, [{ kind: "retry", perRank: 1, subject: tree.subject }]),
+    talent(tree.subject, "gold", "More coins", `${topic} lessons pay a few more coins.`, 2, 1, 3, 5, [{ kind: "gold", perRank: 0.08, subject: tree.subject }]),
+    talent(tree.subject, "mercy", "Soft miss", "The first miss in a boss fight does not hurt.", 2, 2, 2, 5, [{ kind: "mercy", perRank: 1, subject: tree.subject }]),
+    talent(tree.subject, "hp", "More hearts", "You get extra hearts in a boss fight.", 3, 0, 3, 10, [{ kind: "bossHp", perRank: 25, subject: tree.subject }]),
+    talent(tree.subject, "strike", "Strong hit", "A right answer hits harder in a boss fight.", 3, 1, 3, 10, [{ kind: "bossDamage", perRank: 6, subject: tree.subject }]),
+    talent(tree.subject, "mastery", "Extra mark", "A good quiz counts a little more.", 3, 2, 2, 10, [{ kind: "mastery", perRank: 1, subject: tree.subject }]),
+    talent(tree.subject, "cap", "Big bonus", `A big bonus for ${topic} lessons.`, 4, 1, 1, 15, tree.capEffects),
+  ];
+});
 
 export const TALENT_BY_ID = Object.fromEntries(TALENTS.map((talentDef) => [talentDef.id, talentDef]));
 
@@ -205,48 +186,45 @@ export function describeEffect(effect: TalentEffect, rank: number): string {
   let sentence = "";
   switch (effect.kind) {
     case "xp":
-      sentence = `+${percent}% experience`;
+      sentence = `+${percent}% more stars`;
       break;
     case "gold":
-      sentence = `+${percent}% gold from quests`;
+      sentence = `+${percent}% more coins`;
       break;
     case "eliminate":
-      sentence = `Dismiss ${plural(rounded, "wrong answer")} each quiz`;
+      sentence = `Cross out ${plural(rounded, "wrong button")}`;
       break;
     case "hint":
-      sentence = `Unfurl ${plural(rounded, "hint")} each quiz`;
+      sentence = `${plural(rounded, "hint")}`;
       break;
     case "retry":
-      sentence = `${plural(rounded, "second chance")} each quiz before a miss counts`;
+      sentence = `${plural(rounded, "extra try")}`;
       break;
     case "mercy":
-      sentence =
-        rounded === 1
-          ? "The first wrong answer in a boss fight deals no damage"
-          : `The first ${rounded} wrong answers in a boss fight deal no damage`;
+      sentence = rounded === 1 ? "The first boss miss does not hurt" : `The first ${rounded} boss misses do not hurt`;
       break;
     case "bossHp":
-      sentence = `+${rounded} health in boss fights`;
+      sentence = `+${rounded} hearts in a boss fight`;
       break;
     case "bossDamage":
-      sentence = `+${rounded} damage when a boss-fight answer is correct`;
+      sentence = `+${rounded} hit on a right boss answer`;
       break;
     case "bossDefense":
-      sentence = `Take ${rounded} less damage from a wrong boss-fight answer`;
+      sentence = `Boss misses hurt ${rounded} less`;
       break;
     case "perfectXp":
-      sentence = `Perfect quizzes grant +${percent}% bonus experience`;
+      sentence = `A perfect quiz gives +${percent}% more stars`;
       break;
     case "mastery":
-      sentence = `A quiz finished at 70% or better adds ${plural(rounded, "bonus correct answer")} toward mastery`;
+      sentence = `A good quiz adds ${plural(rounded, "extra mark")}`;
       break;
     case "calm":
-      sentence = `Calming practices restore ${rounded} extra Calm`;
+      sentence = `Rest gives ${rounded} more calm`;
       break;
     default:
       sentence = "A quiet perk";
   }
-  if (effect.subject) sentence += ` during ${SUBJECT_LABEL[effect.subject]} quests`;
+  if (effect.subject) sentence += ` on ${KID_TREE[effect.subject]} jobs`;
   return `${sentence}.`;
 }
 

@@ -74,7 +74,7 @@ const QUEST_WEAR: ItemUse[] = [
   { id: "plein-cloak", kind: "wear", effect: "splash", forText: "Wear this outside. Rain will not stop your walk." },
   { id: "contrast-brooch", kind: "quest", questId: "art-principles", forText: "Use this when a quest asks what is the same." },
   { id: "living-brush", kind: "recipe", recipe: "mix-paint", forText: "Use this with colors to paint a card for your house." },
-  { id: "feeling-ribbon", kind: "gift", npcId: "lumen", forText: "Give this to Keeper Lumen. She names the feeling with you." },
+  { id: "feeling-ribbon", kind: "gift", npcId: "lumen", forText: "Give this ribbon to Keeper Lumen. A little chest pops open." },
   { id: "breath-charm", kind: "wear", effect: "heart", forText: "Wear this to rest a heart while you practice breathing." },
   { id: "empathy-cloak", kind: "wear", effect: "picnic", forText: "Wear this so a friend can sit beside you." },
   { id: "mend-cuffs", kind: "wear", effect: "heart", forText: "Wear these after a nap. They help a heart come back." },
@@ -91,7 +91,7 @@ const GATHERING: ItemUse[] = [
   { id: "yellow-color", kind: "recipe", recipe: "mix-paint", forText: "Use this in the Artist's studio with blue or red." },
   { id: "blue-color", kind: "recipe", recipe: "mix-paint", forText: "Use this in the Artist's studio to mix green or purple." },
   { id: "gears", kind: "recipe", recipe: "build-robot", forText: "Use these in the Tinkerer's shop to build a robot." },
-  { id: "wild-flower", kind: "gift", npcId: "lumen", questId: "heart-feelings", forText: "Give this to Keeper Lumen, or bring three for the feelings quest." },
+  { id: "wild-flower", kind: "gift", npcId: "lumen", questId: "heart-feelings", forText: "Give this to Keeper Lumen, or bring three for the apple job." },
   { id: "shell", kind: "gift", npcId: "bramble", forText: "Give this to Warden Bramble. He keeps shore stories." },
   { id: "fish", kind: "recipe", recipe: "study-fish", forText: "Use this with the Naturalist to learn where fish live." },
   { id: "butterfly", kind: "quest", questId: "sci-cells", forText: "Catch this with a net for the nature lesson." },
@@ -214,5 +214,5 @@ export function shareFood(id: string, friendIds: string[]): { id: string; buff: 
 export function npcGift(npcId: string, itemId: string): { xp: number; line: string } | null {
   const use = USE_BY_ID[itemId];
   if (!use || use.kind !== "gift" || use.npcId !== npcId) return null;
-  return { xp: 8, line: "Thank you! I love this. That was a kind gift." };
+  return { xp: 8, line: "" };
 }

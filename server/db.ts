@@ -4,7 +4,7 @@ import crypto from "node:crypto";
 import Database from "better-sqlite3";
 
 export interface AccountDb {
-  createUser(username: string, passHash: string, parentPinHash?: string | null): number | null;
+  createUser(username: string, passHash: string, parentPinHash?: string | null, email?: string | null): number | null;
   findUser(username: string): { id: number; passHash: string; parentPin: string | null } | null;
   createSession(userId: number): string;
   createParentSession(userId: number): string;
@@ -134,10 +134,11 @@ export function openDb(file: string): AccountDb {
     );
   `);
   try { db.exec("ALTER TABLE users ADD COLUMN parent_pin TEXT"); } catch { /* column already exists */ }
+  try { db.exec("ALTER TABLE users ADD COLUMN email TEXT"); } catch { /* column already exists */ }
   return {
-    createUser(username, passHash, parentPinHash = null) {
+    createUser(username, passHash, parentPinHash = null, email = null) {
       try {
-        const info = db.prepare("INSERT INTO users (username, pass_hash, parent_pin) VALUES (?, ?, ?)").run(username, passHash, parentPinHash);
+        const info = db.prepare("INSERT INTO users (username, pass_hash, parent_pin, email) VALUES (?, ?, ?, ?)").run(username, passHash, parentPinHash, email);
         return Number(info.lastInsertRowid);
       } catch {
         return null;

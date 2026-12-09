@@ -65,6 +65,27 @@ export function useWallet(): WalletState {
   return useSyncExternalStore(subscribeWallet, getWallet, getWallet);
 }
 
+export async function uploadGuestWallet(authToken: string) {
+  let guest: WalletState;
+  try {
+    guest = readGuest();
+  } catch {
+    return;
+  }
+  await fetch("/api/wallet/import", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${authToken}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      coins: guest.coins,
+      owned: guest.owned,
+      equipped: guest.equipped,
+      home: guest.home,
+      bag: guest.bag,
+      jar: guest.jar,
+    }),
+  });
+}
+
 export function setWalletAccount(next: string | null) {
   token = next;
   if (!next) {

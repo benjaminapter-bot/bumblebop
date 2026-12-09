@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useGame } from "../game/context";
 import { fishCaught, fishingBite, tomatoCatch } from "../sim/minigames";
+import { retryCatch } from "../sim/plates";
+import { playSound } from "../game/audio";
 import { fillRace, podium, stepRace, type Racer } from "../sim/race";
 import { speak } from "../speech";
 
@@ -26,6 +28,7 @@ export function TomatoCatch({ onClose }: { onClose: () => void }) {
   const [note, setNote] = useState("Move the basket under the tomato.");
   const basketRef = useRef(basket);
   const won = useRef(false);
+  const missed = useRef(false);
   basketRef.current = basket;
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -33,12 +36,15 @@ export function TomatoCatch({ onClose }: { onClose: () => void }) {
       const bad = Math.random() < 0.25;
       setTomato(spot);
       setRotten(bad);
-      const got = tomatoCatch(basketRef.current, spot, bad);
+      const raw = tomatoCatch(basketRef.current, spot, bad);
+      const got = retryCatch(missed.current, raw);
+      if (raw > 0 && missed.current) playSound("spell", true);
+      missed.current = raw <= 0;
       setScore((value) => {
         const next = Math.max(0, value + got);
-        if (got > 0) setNote("Nice catch!");
-        else if (got < 0) setNote("That one was mushy. Try a red one.");
-        else setNote("So close. Nudge the basket.");
+        if (got > 1) setNote("★");
+        else if (got > 0) setNote("Pop!");
+        else setNote("");
         if (next >= 5 && !won.current) {
           won.current = true;
           grantXp(12);

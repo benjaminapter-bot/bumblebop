@@ -9,7 +9,7 @@ import { hazardsAt } from "../sim/hazards";
 import { loseHeart, SLEEPY_LINE } from "../sim/hearts";
 import { replay3, step3, yawFromFacing, type MoveCmd, type Pose3 } from "../sim/move3d";
 import { RIDES, rideSpeed, rideUnlocked } from "../sim/rides";
-import { groupPress } from "../sim/plates";
+import { groupPress, plateWait } from "../sim/plates";
 import { FairMenu, FishingGame, Speedway, TomatoCatch } from "./Fair";
 import { HiveStory } from "./HiveStory";
 import { HIVE_GOAL, HELPER_WISPS, beeFlag, buzzCount, buzzId, freedHelpers, guideLines, wispFor } from "../sim/hive";
@@ -28,14 +28,12 @@ import { BagGrid, PiggyBank, giveItem } from "./BagBank";
 import { PracticeGame } from "./Practice";
 import { addToBag } from "../sim/bag";
 import { getWallet, rememberBag } from "../game/wallet";
-import { BreathingGame, GroundingGame, ReframeGame } from "./CalmGames";
 import { DialogueBox } from "./DialogueBox";
 import { GATHER_NODES, GATHER_QUESTS, type GatherQuest } from "../data/gathers";
 import { afterPickup, tryGather, turnInGather } from "../sim/gather";
 import { actorMark, coinsForQuest, nearestMarked } from "../sim/turnin";
 import { speak } from "../speech";
 import { grantGuestTurnIn, turnInQuest } from "../game/wallet";
-import { HeartLightMeter, InsideTeamBook, WispVisit } from "./PartsPanels";
 import { reportBadge, useBadges } from "../game/badgeBook";
 import { BADGE_BY_ID } from "../sim/badges";
 import { EMOTE_BY_ID, EMOTES, QUICK_PHRASES, canonicalPhrase } from "../sim/emotes";
@@ -60,12 +58,8 @@ export function WorldView() {
   const character = game.character;
   const [line, setLine] = useState<Line | null>(null);
   const [actor, setActor] = useState<ActorSpot | null>(null);
-  const [calmGame, setCalmGame] = useState<"breath" | "ground" | "reframe" | "menu" | null>(null);
   const [puzzle, setPuzzle] = useState(false);
   const [lamps, setLamps] = useState([false, false, false, false, false]);
-  const [journal, setJournal] = useState(false);
-  const [note, setNote] = useState("");
-  const [feeling, setFeeling] = useState("calm");
   const [chat, setChat] = useState<{ from: string; fromId?: string; text: string }[]>([]);
   const [chatOpen, setChatOpen] = useState(false);
   const chatOpenRef = useRef(false);
@@ -91,7 +85,6 @@ export function WorldView() {
   const [levelUp, setLevelUp] = useState<number | null>(null);
   const [practice, setPractice] = useState<"gardener" | "baker" | null>(null);
   const [fair, setFair] = useState<"menu" | "tomato" | "fish" | "race" | null>(null);
-  const [groupOpen, setGroupOpen] = useState(false);
   const groupLatch = useRef(false);
   const [ride, setRide] = useState<string | null>(null);
   const rideRef = useRef<string | null>(null);
@@ -113,13 +106,10 @@ export function WorldView() {
   const [emoteOpen, setEmoteOpen] = useState(false);
   const emoteRef = useRef<{ id: string; until: number } | null>(null);
   const [sleepy, setSleepy] = useState(false);
-  const [feelingsOpen, setFeelingsOpen] = useState(false);
   const [storyOpen, setStoryOpen] = useState(false);
   const [spark, setSpark] = useState(false);
   const [finale, setFinale] = useState(false);
   const [hint, setHint] = useState("Hi! I am Bumble. Hold W to walk, and Shift to run.");
-  const [partsBook, setPartsBook] = useState(false);
-  const [wispVisit, setWispVisit] = useState(false);
   const [job, setJob] = useState<GatherQuest | null>(null);
   const [jobHave, setJobHave] = useState(0);
   const [jobReady, setJobReady] = useState(false);
@@ -142,7 +132,7 @@ export function WorldView() {
   const quizRef = useRef(character?.quiz);
   quizRef.current = character?.quiz;
   const eliteLive = Boolean(character?.quiz && character.quiz.phase !== "done" && QUEST_BY_ID[character.quiz.questId]?.elite);
-  uiLock.current = Boolean(line || calmGame || puzzle || journal || feelingsOpen || storyOpen || finale || emoteOpen || shopOpen || homeOpen || bagOpen || bankOpen || levelUp || practice || fair || groupOpen || menu !== "none" || chatOpen || (game.screen.name !== "world" && !eliteLive));
+  uiLock.current = Boolean(line || puzzle || storyOpen || finale || emoteOpen || shopOpen || homeOpen || bagOpen || bankOpen || levelUp || practice || fair || menu !== "none" || chatOpen || (game.screen.name !== "world" && !eliteLive));
   const pose = useRef<Pose3>({
     x: character?.x ?? 0,
     z: character?.y ?? 0,
@@ -205,10 +195,7 @@ export function WorldView() {
 
   useEffect(() => {
     if (!character) return;
-    if (character.storyFlags.includes("heard-bumble-story")) {
-      setFeelingsOpen(true);
-      speak("How does your heart feel today? Tap a feeling. There is no wrong answer.");
-    } else setStoryOpen(true);
+    if (!character.storyFlags.includes("heard-bumble-story")) setStoryOpen(true);
     const token = game.save.account?.token;
     if (!token) return;
     void fetch("/api/safety", { headers: { Authorization: `Bearer ${token}` } })
@@ -323,8 +310,18 @@ export function WorldView() {
       view.scene.add(buddy);
     });
     let plateHold = 0;
+    const gate = new THREE.Group();
+    const gateDoor = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.7, 0.16), new THREE.MeshLambertMaterial({ color: "#8a5a32" }));
+    gateDoor.position.y = 0.85;
+    const gatePostL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2, 0.18), new THREE.MeshLambertMaterial({ color: "#5a3a24" }));
+    gatePostL.position.set(-0.85, 1, 0);
+    const gatePostR = gatePostL.clone();
+    gatePostR.position.x = 0.85;
+    gate.add(gateDoor, gatePostL, gatePostR);
+    gate.position.set(PLATES[1].x * WORLD_SCALE, GROUND_Y, (PLATES[1].y + 36) * WORLD_SCALE);
+    view.scene.add(gate);
     const hive = createHive();
-    hive.position.set(SPAWN.x * WORLD_SCALE, GROUND_Y, (SPAWN.y - 90) * WORLD_SCALE);
+    hive.position.set(SPAWN.x * WORLD_SCALE, GROUND_Y, (SPAWN.y + 120) * WORLD_SCALE);
     view.scene.add(hive);
     const meadow = createMeadowFlowers();
     meadow.position.copy(hive.position);
@@ -647,10 +644,16 @@ export function WorldView() {
         }
       });
       plateHold = press.ready ? plateHold + dt : 0;
-      if (plateHold > 0.8 && !groupLatch.current) {
+      if (plateHold > plateWait(friendsOn) && !groupLatch.current) {
         groupLatch.current = true;
-        setGroupOpen(true);
+        setSpark(true);
+        playSound("fanfare", true);
+        grantGuestTurnIn(6);
+        game.addFlag("group-quest");
+        void reportBadge(character.id, { type: "group" });
+        window.setTimeout(() => setSpark(false), 900);
       }
+      if (groupLatch.current) gateDoor.position.y = 2.3;
       view.player.rotation.y = pose.current.yaw;
       view.player.rotation.z = 0;
       const moving = Math.abs(cmd.forward) + Math.abs(cmd.strafe) > 0.05 && !uiLock.current;
@@ -751,13 +754,11 @@ export function WorldView() {
       }
       for (const spot of ACTORS) {
         const mesh = npcs.get(spot.id);
-        if (mesh) project(spot.id, spot.name, mesh.position.x, GROUND_Y + 1.85, mesh.position.z, undefined, markerRef.current[spot.id]);
+        if (mesh && Math.hypot(spot.x - pose.current.x, spot.y - pose.current.z) < 120) project(spot.id, spot.name, mesh.position.x, GROUND_Y + 1.85, mesh.position.z, undefined, markerRef.current[spot.id]);
       }
-      const freedNow = freedHelpers(flagsRef.current);
-      project("hive-count", `Helper bees freed: ${freedNow.length} / ${HELPER_WISPS.length}`, hive.position.x, hive.position.y + 3.2, hive.position.z);
       for (const helper of helpers) {
         const mesh = helper.bee.visible ? helper.bee : helper.blob.visible ? helper.blob : null;
-        if (!mesh) continue;
+        if (!mesh || Math.hypot(mesh.position.x - focusX, mesh.position.z - focusZ) > 16) continue;
         const label = helper.bee.visible ? `${helper.wisp.name} the bee` : `${helper.wisp.name} the wisp`;
         project(`helper-${helper.wisp.questId}`, label, mesh.position.x, mesh.position.y + 0.45, mesh.position.z);
       }
@@ -866,11 +867,17 @@ export function WorldView() {
     const spot = talkActor.current ?? nearest(pose.current.x, pose.current.z);
     talkActor.current = null;
     if (!spot || !character) return;
-    if (spot.kind === "breath") return setCalmGame("menu");
-    if (spot.kind === "wisp") return setWispVisit(true);
-    if (spot.kind === "journal") {
+    if (spot.kind === "breath" || spot.kind === "journal") {
       game.restHearts();
-      return setJournal(true);
+      playSound("spell", character.soundOn);
+      setSpark(true);
+      window.setTimeout(() => setSpark(false), 900);
+      return;
+    }
+    if (spot.kind === "wisp") {
+      const lost = HELPER_WISPS.find((wisp) => !character.storyFlags.includes(beeFlag(wisp.questId)));
+      setJobNote(lost ? lost.lost : "The sprites are buzzing.");
+      return;
     }
     if (spot.kind === "sign") return game.setScreen({ name: "parents" });
     if (spot.kind === "puzzle") return setPuzzle(true);
@@ -945,7 +952,7 @@ export function WorldView() {
       setCharges((n) => n - 1);
       setFloats((rows) => [...rows, { id: Date.now(), text: "Charged strike", x: 50, y: 40 }].slice(-6));
     }
-    if (slot === 1) setCalmGame("breath");
+    if (slot === 1) playSound("spell", character?.soundOn !== false);
     if (slot === 2) wsRef.current?.send(JSON.stringify({ t: "encourage" }));
     if (slot === 3 && target) wsRef.current?.send(JSON.stringify({ t: "help", id: target.id }));
     if (slot === 4) dodgeEdge.current += 1;
@@ -994,7 +1001,7 @@ export function WorldView() {
   const heartCount = character.hearts ?? 4;
   const red = lamps.filter(Boolean).length;
   const blue = lamps.length - red;
-  const actions = ["Strike", "Breathe", "Encourage", "Help Up", "Dodge", "Talk", "Wave", "Map", "Sheet"];
+  const actions = ["Strike", "Spark", "Encourage", "Help Up", "Dodge", "Talk", "Wave", "Map", "Sheet"];
 
   return (
     <div className={`world3d ${character.calm < 35 ? "stormy" : ""}`} data-testid="world-3d">
@@ -1015,8 +1022,7 @@ export function WorldView() {
         <div className="heart-meter" data-testid="heart-meter" aria-label={`${heartCount} hearts`}>
           {Array.from({ length: 4 }, (_, index) => <span key={index} className={index < heartCount ? "on" : ""}>♥</span>)}
         </div>
-        <small>Calm {Math.round(character.calm)} · Lv {character.level}</small>
-        <HeartLightMeter flags={character.storyFlags} />
+        <small>Level {character.level}</small>
       </div>
       {target && (
         <div className="unit-frame target-frame" data-testid="target-frame">
@@ -1038,7 +1044,15 @@ export function WorldView() {
               if (!result || !character) return;
               rememberBag(result.items);
               game.grantXp(result.xp);
-              speak(result.line);
+              playSound("spell", character.soundOn);
+              setSpark(true);
+              window.setTimeout(() => setSpark(false), 900);
+              if (job && target.id === job.giverId && (held === job.itemId || result.xp >= 8)) {
+                const next = afterPickup(jobHave, job);
+                setJobHave(next.have);
+                setJobReady(next.ready);
+                if (result.xp >= 8) grantGuestTurnIn(4);
+              }
               void reportBadge(character.id, { type: "gift" });
               if (target.kind === "player") wsRef.current?.send(JSON.stringify({ t: "gift", id: target.id }));
               setHeld(null);
@@ -1057,7 +1071,7 @@ export function WorldView() {
         <p data-testid="helper-bees">Helper bees freed: {freedHelpers(character.storyFlags).length} / {HELPER_WISPS.length}</p>
         {job && <p>{jobHave} of {job.need} {job.itemLabel}</p>}
         {jobNote && <p>{jobNote}</p>}
-        {active.length ? active.map((title) => <p key={title}>{title}</p>) : !job && <p>The Fog of Forgetting waits.</p>}
+        {active.length ? active.map((title) => <p key={title}>{title}</p>) : !job && <p>Find a yellow !</p>}
       </aside>
       <canvas ref={miniRef} className="minimap" width={140} height={100} data-testid="minimap" />
       <div className="action-bar" data-testid="action-bar">
@@ -1075,16 +1089,13 @@ export function WorldView() {
         const first = !flagsRef.current.includes("heard-bumble-story");
         game.addFlag("heard-bumble-story");
         setStoryOpen(false);
-        if (first) {
-          setFeelingsOpen(true);
-          speak("How does your heart feel today? Tap a feeling. There is no wrong answer.");
-        }
+        if (first) playSound("hum", character.soundOn);
       }} />}
       {finale && (
         <div className="panel calm-card hive-finale" data-testid="hive-finale">
           <div className="confetti" aria-hidden="true">{Array.from({ length: 18 }, (_, index) => <i key={index} style={{ background: ["#f2c14b", "#e07a8a", "#d7e7ff", "#7dcea0", "#fff"][index % 5], left: `${(index * 17) % 100}%`, animationDelay: `${index * 0.08}s` }} />)}</div>
           <h2>Bumble-BOP!</h2>
-          <p>The meadow is humming. Every helper bee you freed flies in to join.</p>
+          <p>{freedHelpers(character.storyFlags).length} helper bees fly in.</p>
           <p>{freedHelpers(character.storyFlags).map((wisp) => wisp.name).join(", ") || "Free a side-quest wisp and it will fly in too."}</p>
           <p>Badge: Hive Hero</p>
           <button className="btn" type="button" onClick={() => speak("Bumble-BOP! The meadow is humming. The wisps came back as helper bees.")}>Read to me</button>
@@ -1100,36 +1111,6 @@ export function WorldView() {
         <p>{hint}</p>
         <button className="btn" type="button" onClick={() => speak(`Bumble says: ${hint}`)}>Read to me</button>
       </div>}
-      {feelingsOpen && (
-        <div className="panel calm-card" data-testid="feelings-checkin">
-          <h2>How do you feel?</h2>
-          <p>Bumble is listening. Every feeling is welcome.</p>
-          <div className="feel-grid">
-            {([
-              ["happy", "😊 Happy"],
-              ["calm", "🫧 Calm"],
-              ["worried", "🌫️ Worried"],
-              ["sad", "🌧️ Sad"],
-              ["excited", "⭐ Excited"],
-              ["mad", "🔥 Mad"],
-            ] as const).map(([id, label]) => (
-              <button key={id} className="btn" type="button" onClick={() => {
-                setFeelingsOpen(false);
-                speak(`You feel ${id}. That is okay. I am right here.`);
-                void reportBadge(character.id, { type: "feeling", name: id });
-                const token = game.save.account?.token;
-                if (token) {
-                  void fetch("/api/feelings", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-                    body: JSON.stringify({ feeling: id, tool: "check-in" }),
-                  });
-                }
-              }}>{label}</button>
-            ))}
-          </div>
-        </div>
-      )}
       {emoteOpen && (
         <div className="emote-wheel" data-testid="emote-wheel">
           {EMOTES.map((emote) => (
@@ -1162,10 +1143,9 @@ export function WorldView() {
       )}
       {actor && (actor.kind === "npc" || actor.kind === "boss") && (
         <div className="panel quest-pop" data-testid="npc-talk">
-          <h2>{markerRef.current[actor.id] ?? actor.name}</h2>
-          <p>{actor.name}</p>
+          <h2>{actor.name}</h2>
           {HELPER_WISPS.filter((wisp) => GATHER_QUESTS.find((quest) => quest.id === wisp.questId)?.giverId === actor.id).map((wisp) => (
-            <p key={wisp.questId}>{character.storyFlags.includes(beeFlag(wisp.questId)) ? `${wisp.name} is a helper bee now.` : wisp.worry}</p>
+            <p key={wisp.questId}>{character.storyFlags.includes(beeFlag(wisp.questId)) ? `${wisp.name} the bee` : wisp.lost}</p>
           ))}
           {job && jobReady && actor.id === job.giverId && (
             <button className="btn primary" type="button" data-testid="gather-turnin" onClick={() => {
@@ -1174,8 +1154,11 @@ export function WorldView() {
               grantGuestTurnIn(result.coins);
               playSound("fanfare", character.soundOn);
               const wisp = wispFor(job.id);
-              const freedLine = wisp && !character.storyFlags.includes(beeFlag(job.id)) ? ` ${wisp.name} feels safe and becomes a helper bee.` : "";
-              if (wisp) game.addFlag(beeFlag(job.id));
+              const freedLine = wisp && !character.storyFlags.includes(beeFlag(job.id)) ? ` ${wisp.name} buzzes.` : "";
+              if (wisp) {
+                game.addFlag(beeFlag(job.id));
+                void reportBadge(character.id, { type: "wisp", id: job.id });
+              }
               speak(`${job.giverName} says thank you. ${result.coins} coins. A buzz-note hums home.${freedLine}`);
               bringNote(job.id);
               setDoneJobs((ids) => [...ids, job.id]);
@@ -1240,42 +1223,14 @@ export function WorldView() {
       {fair === "fish" && <FishingGame onClose={() => setFair(null)} />}
       {fair === "race" && <Speedway onClose={() => setFair(null)} />}
       {ride && <p className="ride-note" data-testid="turtle-ride">Riding the turtle. Press R to hop off.</p>}
-      {groupOpen && (
-        <div className="panel calm-card" data-testid="group-quest">
-          <h2>The stones sing!</h2>
-          <p>You stood together. Helper buddies hopped onto the empty plates.</p>
-          <button className="btn primary" type="button" onClick={() => {
-            game.addFlag("group-quest");
-            void reportBadge(character.id, { type: "group" });
-            speak("The stones sing! Your buddies helped.");
-            setGroupOpen(false);
-          }}>We did it</button>
-        </div>
-      )}
       {homeOpen && <HomeRoom visitId={visitId} onClose={() => { setHomeOpen(false); setVisitId(undefined); }} />}
-      <button className="btn talk-btn" type="button" style={{ bottom: "120px" }} onClick={() => setPartsBook(true)}>Inside Team</button>
-      {wispVisit && <WispVisit onClose={() => setWispVisit(false)} />}
-      {partsBook && <InsideTeamBook onClose={() => setPartsBook(false)} />}
-      {calmGame === "menu" && (
-        <div className="panel calm-card">
-          <h2>How do you want to settle?</h2>
-          <button className="btn" type="button" onClick={() => setCalmGame("breath")}>Box breathing</button>
-          <button className="btn" type="button" onClick={() => setCalmGame("ground")}>5-4-3-2-1 grounding</button>
-          <button className="btn" type="button" onClick={() => setCalmGame("reframe")}>A balanced thought</button>
-          <button className="btn ghost" type="button" onClick={() => setCalmGame(null)}>Not now</button>
-        </div>
-      )}
       {sleepy && (
         <div className="panel sleepy-card" data-testid="sleepy-respawn">
-          <h2>Time for a nap</h2>
+          <h2>Nap spot</h2>
           <p>{SLEEPY_LINE}</p>
-          <button className="btn primary" type="button" onClick={() => { setSleepy(false); setCalmGame("breath"); }}>Take a bubble breath</button>
-          <button className="btn" type="button" onClick={() => setSleepy(false)}>I&apos;m ready</button>
+          <button className="btn primary" type="button" onClick={() => setSleepy(false)}>Ready</button>
         </div>
       )}
-      {calmGame === "breath" && <BreathingGame onClose={() => setCalmGame(null)} onDone={() => { game.changeCalm(18); void reportBadge(character.id, { type: "breathe" }); setCalmGame(null); }} />}
-      {calmGame === "ground" && <GroundingGame onClose={() => setCalmGame(null)} onDone={() => { game.changeCalm(16); setCalmGame(null); }} />}
-      {calmGame === "reframe" && <ReframeGame onClose={() => setCalmGame(null)} onDone={() => { game.changeCalm(14); setCalmGame(null); }} />}
       {puzzle && (
         <div className="panel calm-card">
           <h2>Ratio lanterns</h2>
@@ -1288,23 +1243,13 @@ export function WorldView() {
           <button className="btn primary" type="button" disabled={!(red * 3 === blue * 2 && red > 0)} onClick={() => { game.addFlag("ratio-puzzle"); setPuzzle(false); }}>The bridge agrees</button>
         </div>
       )}
-      {journal && (
-        <form className="panel calm-card" onSubmit={(event) => { event.preventDefault(); game.addJournal(feeling, note); game.restHearts(); void reportBadge(character.id, { type: "rest" }); void reportBadge(character.id, { type: "feeling", name: feeling === "glad" ? "happy" : feeling === "angry" ? "mad" : feeling }); setJournal(false); }}>
-          <h2>A quiet note</h2>
-          <select value={feeling} onChange={(event) => setFeeling(event.target.value)}>
-            {["calm", "glad", "sad", "angry", "worried", "proud"].map((item) => <option key={item}>{item}</option>)}
-          </select>
-          <textarea value={note} onChange={(event) => setNote(event.target.value)} />
-          <button className="btn primary" type="submit">Keep it</button>
-        </form>
-      )}
       {menu !== "none" && (
         <div className="panel key-panel" data-testid="keybinds">
           <h2>{menu === "keys" ? "Key bindings" : "Menu"}</h2>
           {menu === "menu" && (
             <div className="row-actions">
               <button className="btn" type="button" onClick={() => { setMenu("none"); setStoryOpen(true); }}>Bumble's story</button>
-              <button className="btn" type="button" onClick={() => setMenu("keys")}>Key bindings</button>
+              <button className="btn" type="button" onClick={() => setMenu("keys")}>Buttons</button>
               <button className="btn" type="button" onClick={() => game.setScreen({ name: "sheet" })}>Character</button>
               <button className="btn" type="button" onClick={() => setMenu("none")}>Resume</button>
               <button className="btn ghost" type="button" onClick={() => { setMenu("none"); game.backToTitle(); }}>Leave world</button>

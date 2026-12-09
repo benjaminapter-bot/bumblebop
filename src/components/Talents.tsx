@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { CLASS_BY_ID } from "../data/classes";
-import { SUBJECT_COLOR, SUBJECT_LABEL, TREE_LABEL } from "../data/subjects";
+import { SUBJECT_COLOR, TREE_LABEL } from "../data/subjects";
 import { describeTalent, TALENTS } from "../data/talents";
 import { useGame } from "../game/context";
 import { canLearnTalent, effectiveRank, pointsInTree, respecCost, unspentPoints } from "../game/logic";
@@ -24,10 +24,9 @@ export function Talents() {
   return (
     <div className="talent-screen">
       <header>
-        <h1>Talent trees</h1>
+        <h1>Powers</h1>
         <p>
-          Unspent points: <strong>{points}</strong>. Your calling, {study.name}, empowers the {SUBJECT_LABEL[study.subject]} tree.
-          A rank you buy there counts as one rank higher, even past the printed maximum.
+          Stars left: <strong>{points}</strong>. Your job is {study.name}.
         </p>
       </header>
       <div className="tree-tabs">
@@ -43,7 +42,7 @@ export function Talents() {
             }}
           >
             <span>{TREE_LABEL[subject]}</span>
-            <small>{pointsInTree(character, TALENTS, subject)} pts</small>
+            <small>{pointsInTree(character, TALENTS, subject)} learned</small>
           </button>
         ))}
       </div>
@@ -52,8 +51,7 @@ export function Talents() {
           {[1, 2, 3, 4].map((tier) => (
             <div key={tier} className="talent-row">
               <span className="tier-label">
-                {["I", "II", "III", "IV"][tier - 1]}
-                {tier > 1 && <small>{tier === 2 ? 5 : tier === 3 ? 10 : 15} pts</small>}
+                {tier === 1 ? "Start" : `Need ${tier === 2 ? 5 : tier === 3 ? 10 : 15}`}
               </span>
               {inTree
                 .filter((talent) => talent.tier === tier)
@@ -78,20 +76,19 @@ export function Talents() {
             <h2>{current.name}</h2>
             <p className="muted">{current.flavor}</p>
             <p>
-              Purchased rank {owned} / {current.maxRank}
-              {effective > owned && <strong> · Empowered rank {effective}</strong>}
+              Learned {owned} / {current.maxRank}
+              {effective > owned && <strong> · Job bonus</strong>}
             </p>
             <p>{describeTalent(current, Math.max(effective, 1))}</p>
-            {owned < current.maxRank && <p className="next-rank">Next rank: {describeTalent(current, owned + 1 + (current.tree === study.subject && owned + 1 > 0 ? 1 : 0))}</p>}
             {!check.ok && <p className="warn">{check.reason}</p>}
             <button className="btn primary" type="button" data-testid="learn-talent" disabled={!check.ok} onClick={() => spendTalent(current.id)}>
-              Learn rank {owned + 1}
+              Get this power
             </button>
           </aside>
         )}
       </div>
       <button className="btn ghost" type="button" onClick={respec}>
-        Respec for {cost} gold
+        Reset powers ({cost} coins)
       </button>
     </div>
   );
@@ -138,14 +135,14 @@ function TalentNode({
 }
 
 function glyph(id: string): string {
-  if (id.endsWith("-xp")) return "XP";
-  if (id.endsWith("-eye")) return "Cut";
-  if (id.endsWith("-hint")) return "Hint";
-  if (id.endsWith("-retry")) return "Redo";
-  if (id.endsWith("-gold")) return "Gold";
-  if (id.endsWith("-mercy")) return "Ward";
-  if (id.endsWith("-hp")) return "HP";
-  if (id.endsWith("-strike")) return "Hit";
-  if (id.endsWith("-mastery")) return "Mast";
+  if (id.endsWith("-xp")) return "★";
+  if (id.endsWith("-eye")) return "✕";
+  if (id.endsWith("-hint")) return "?";
+  if (id.endsWith("-retry")) return "↻";
+  if (id.endsWith("-gold")) return "●";
+  if (id.endsWith("-mercy")) return "♥";
+  if (id.endsWith("-hp")) return "♥";
+  if (id.endsWith("-strike")) return "✦";
+  if (id.endsWith("-mastery")) return "+";
   return "★";
 }

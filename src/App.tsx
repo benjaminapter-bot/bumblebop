@@ -46,12 +46,10 @@ function Shell() {
         <div className="modal-back">
           <div className="panel modal" role="dialog" aria-labelledby="help-title">
             <h2 id="help-title">Welcome to {GAME_NAME}</h2>
-            <p>Each region guards a different study: numbers, language, art, science, history, coin, and code.</p>
-            <p>People marked with a gold ! have a lesson. Read it, then answer the trial. A silver ? means you already accepted and can continue. Stars mean that person&apos;s chain is finished.</p>
-            <p>Correct answers grant experience, gold, and sometimes a relic or a title. Each new level gives a talent point. Talents can dismiss a wrong choice, open a hint, grant a second chance, or toughen you in a boss fight.</p>
-            <p>Your class tree is empowered. Bosses keep health bars: true answers strike, wrong answers hurt. The realm remembers you in this browser.</p>
+            <p>Walk with W. Press E to talk. A yellow ! is a job.</p>
+            <p>Finish a job and a buzz-note hums home. Your game stays in this browser.</p>
             <button className="btn primary" type="button" onClick={dismissIntro}>
-              I understand
+              Play
             </button>
           </div>
         </div>

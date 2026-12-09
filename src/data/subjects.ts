@@ -1,14 +1,14 @@
 import type { SubjectId } from "../types";
 
 export const SUBJECT_LABEL: Record<SubjectId, string> = {
-  math: "Mathematics",
+  math: "Numbers",
   science: "Science",
-  history: "History",
-  language: "Language Arts",
-  economics: "Economics",
-  computing: "Computing",
+  history: "Stories",
+  language: "Words",
+  economics: "Shop",
+  computing: "Robots",
   art: "Art",
-  heart: "Heart",
+  heart: "Helping",
 };
 
 export const SUBJECT_COLOR: Record<SubjectId, string> = {
@@ -23,12 +23,12 @@ export const SUBJECT_COLOR: Record<SubjectId, string> = {
 };
 
 export const TREE_LABEL: Record<SubjectId, string> = {
-  math: "Tree of Numbers",
-  science: "Tree of Elements",
-  history: "Tree of Ages",
-  language: "Tree of Tongues",
-  economics: "Tree of Coin",
-  computing: "Tree of Code",
-  art: "Tree of Hues",
-  heart: "Tree of Hearts",
+  math: "Numbers",
+  science: "Science",
+  history: "Stories",
+  language: "Words",
+  economics: "Shop",
+  computing: "Robots",
+  art: "Art",
+  heart: "Helpers",
 };

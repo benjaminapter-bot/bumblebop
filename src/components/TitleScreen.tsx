@@ -4,6 +4,7 @@ import { useGame } from "../game/context";
 import { REALMS, SHIPPED_REALMS, type TierId } from "../types";
 import { Avatar } from "./Avatar";
 import { GAME_NAME } from "../brand";
+import { uploadGuestWallet } from "../game/wallet";
 
 function BeeMascot() {
   return (
@@ -28,6 +29,8 @@ export function TitleScreen() {
   const [realms, setRealms] = useState<RealmCard[]>(REALMS.filter((card) => SHIPPED_REALMS.includes(card.id)));
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [email, setEmail] = useState("");
+  const [showAccount, setShowAccount] = useState(false);
   const [error, setError] = useState("");
   const [confirm, setConfirm] = useState<string | null>(null);
 
@@ -47,14 +50,24 @@ export function TitleScreen() {
     const res = await fetch(`/api/${path}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, password }),
+      body: JSON.stringify(path === "register" ? { username, password, email } : { username, password }),
     });
     const body = await res.json();
     if (!res.ok) {
       setError(body.error ?? "The gate did not open.");
       return;
     }
+    if (path === "register") await uploadGuestWallet(body.token);
     setAccount({ token: body.token, username: body.username });
+    if (path === "register") {
+      for (const character of save.characters) {
+        await fetch("/api/characters", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${body.token}` },
+          body: JSON.stringify({ character }),
+        });
+      }
+    }
     const list = await fetch("/api/characters", { headers: { Authorization: `Bearer ${body.token}` } });
     const payload = await list.json();
     if (Array.isArray(payload.characters)) {
@@ -69,8 +82,12 @@ export function TitleScreen() {
       <BeeMascot />
       <p className="eyebrow">Buzz in and play</p>
       <h1 className="logo-bounce">{GAME_NAME}</h1>
-      <p className="tagline">Little Meadow is open. Counting, letters, and kind friends.</p>
-      <p className="lede">This road is for ages 5 to 7. A guest keeps notes on this device. A signed-in scholar can meet friends.</p>
+      <p className="tagline">Little Meadow is open. Counting, letters, and friends.</p>
+      <p className="lede">Jump in. Your game stays on this device.</p>
+      <button className="btn primary" type="button" data-testid="play-now" onClick={() => {
+        if (mine[0]) playCharacter(mine[0].id);
+        else setScreen({ name: "create", realm: "apprentice" });
+      }}>Play</button>
       <div className="realm-grid" data-testid="realm-picker">
         {realms.map((card) => (
           <button key={card.id} type="button" className={realm === card.id ? "class-card on" : "class-card"} onClick={() => setRealm(card.id)}>
@@ -86,11 +103,20 @@ export function TitleScreen() {
           <p>Signed in as {save.account.username}. Characters you create now are kept for your other devices.</p>
         ) : (
           <>
-            <h2>Account</h2>
-            <input value={username} onChange={(event) => setUsername(event.target.value)} placeholder="Name" aria-label="Account name" />
-            <input value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Password" type="password" aria-label="Password" />
-            <button className="btn" type="button" onClick={() => void auth("login")}>Log in</button>
-            <button className="btn primary" type="button" onClick={() => void auth("register")}>Create account</button>
+            {!showAccount ? (
+              <button className="btn" type="button" onClick={() => setShowAccount(true)}>Save on other devices</button>
+            ) : (
+              <>
+                <h2>Optional save</h2>
+                <p>Your game on this device is copied to the account.</p>
+                <input value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Grown-up's email" aria-label="Grown-up's email" />
+                <p className="muted">We only use this email to save your progress.</p>
+                <input value={username} onChange={(event) => setUsername(event.target.value)} placeholder="Login name" aria-label="Login name" />
+                <input value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Password" type="password" aria-label="Password" />
+                <button className="btn primary" type="button" onClick={() => void auth("register")}>Create account</button>
+                <button className="btn" type="button" onClick={() => void auth("login")}>I already have an account</button>
+              </>
+            )}
           </>
         )}
         {save.account && <button className="btn ghost" type="button" onClick={() => setAccount(null)}>Log out</button>}
@@ -113,7 +139,7 @@ export function TitleScreen() {
           <article className="panel slot-card">
             <div className="empty-portrait">+</div>
             <h2>New scholar</h2>
-            <p className="muted">This character will belong to {realm}.</p>
+            <p className="muted">This character plays in Little Meadow.</p>
             <button className="btn primary" type="button" data-testid="new-scholar" onClick={() => setScreen({ name: "create", realm })}>Create</button>
           </article>
         )}

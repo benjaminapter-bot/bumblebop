@@ -442,12 +442,14 @@ p { line-height: 1.55; }
 }
 
 .realm-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.7rem; margin: 1rem 0; text-align: left; }
-.auth-box { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; justify-content: center; margin-bottom: 1rem; }
+.auth-box { display: flex; flex-direction: column; gap: 0.6rem; align-items: stretch; max-width: 28rem; margin: 0 auto 1rem; text-align: left; }
+.auth-box h2, .auth-box p { margin: 0; }
+.auth-box input, .auth-box .btn { width: 100%; }
 .auth-box input, .chat-box input, .calm-card textarea, .calm-card select { background: #140e0b; border: 1px solid var(--line-dim); border-radius: 8px; padding: 0.6rem; font-size: 16px; }
 .world-screen, .world3d { position: relative; height: calc(100vh - 78px); background: #101610; border-radius: 12px; overflow: hidden; }
 .view3d { width: 100%; height: 100%; display: block; }
 .world3d.stormy { filter: saturate(0.75) contrast(0.95); }
-.nameplate { position: absolute; transform: translate(-50%, -120%); color: #f6ecd7; font-size: 12px; text-shadow: 0 1px 2px #000; pointer-events: none; }
+.nameplate { position: absolute; transform: translate(-50%, -120%); color: #2a1a0c; background: rgba(255,248,232,0.92); border-radius: 8px; padding: 0.05rem 0.35rem; font-size: 13px; pointer-events: none; max-width: 140px; text-align: center; }
 .ftext { position: absolute; color: #f0d48a; font-family: var(--display); pointer-events: none; animation: floatup 0.9s ease forwards; }
 @keyframes floatup { to { transform: translateY(-24px); opacity: 0; } }
 .unit-frame { background: #1a120ce6; border: 1px solid var(--line); border-radius: 8px; padding: 0.35rem 0.55rem; color: #f6ecd7; }
@@ -467,7 +469,9 @@ p { line-height: 1.55; }
 .key-panel label input[type="range"] { flex: 1 1 160px; }
 .bind-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem; }
 .stage:has(.quest-layer) .world3d { height: 48vh; }
+.stage:has(.talent-screen) .world3d { display: none; }
 .quest-layer { position: relative; max-height: 46vh; overflow: auto; z-index: 4; background: #140e0bf2; padding: 0.6rem; border-radius: 12px; margin-top: 0.4rem; }
+.stage:has(.talent-screen) .quest-layer { max-height: calc(100vh - 92px); }
 .world-screen canvas { width: 100%; height: 100%; image-rendering: pixelated; display: block; }
 .world-screen.stormy { filter: saturate(0.7) brightness(0.82); }
 .world-screen.stormy::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle, transparent 30%, rgba(40,50,70,0.35)); }
@@ -482,7 +486,7 @@ p { line-height: 1.55; }
 .mark-bang, .mark-q { display: block; font-size: 28px; line-height: 1; text-align: center; }
 .mark-bang { color: #ffe14a; }
 .mark-q { color: #ffd24a; }
-.guide-hint { position: absolute; left: 16px; bottom: 88px; z-index: 3; width: min(280px, 40vw); background: rgba(20,14,11,0.88); border: 1px solid #e2b143; border-radius: 14px; padding: 0.55rem 0.7rem; }
+.guide-hint { position: absolute; left: 16px; bottom: 168px; z-index: 3; width: min(260px, 36vw); background: rgba(20,14,11,0.92); border: 1px solid #e2b143; border-radius: 14px; padding: 0.55rem 0.7rem; }
 .guide-hint p { margin: 0.25rem 0 0.45rem; }
 .race-track { position: relative; height: 48px; background: #2a2118; border-radius: 10px; margin: 0.5rem 0; }
 .race-track i, .race-track b { position: absolute; top: 8px; transform: translateX(-50%); font-style: normal; }
@@ -519,8 +523,10 @@ p { line-height: 1.55; }
 .dodge-canvas { width: 100%; max-width: 640px; background: #140e0b; border: 1px solid var(--line-dim); image-rendering: pixelated; }
 .parents { max-width: 46rem; margin: 1rem auto; }
 .heart-meter { display: flex; gap: 0.2rem; font-size: 1.15rem; }
-.heart-meter span { filter: grayscale(1); }
-.heart-meter span.on { filter: none; }
+.heart-meter span { color: #6a5344; }
+.heart-meter span.on { color: #ff5a7a; }
+.talent strong { font-size: 0.95rem; line-height: 1.15; text-align: center; }
+.talent-screen h1 { font-size: 2rem; }
 .sleepy-card { position: absolute; z-index: 7; left: 50%; top: 18%; transform: translateX(-50%); width: min(460px, 92%); text-align: center; }
 .badge-book, .badge-wall-screen { padding: 0.5rem 0 2rem; }
 .badge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 0.6rem; }

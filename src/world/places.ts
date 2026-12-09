@@ -16,7 +16,7 @@ export interface Place {
 /** Kid-facing names for the connected map. Quest ids stay on the old regions. */
 const ROLE: Record<string, Omit<Place, "id" | "x" | "y">> = {
   "safe-haven": { name: "Meadow Town", kind: "town", icon: "🏠", level: 1, blurb: "Shop, trainers, and the town square." },
-  "grove-of-hearts": { name: "Forest Village", kind: "village", icon: "🌲", level: 1, blurb: "Feelings, friends, and tall trees." },
+  "grove-of-hearts": { name: "Forest Village", kind: "village", icon: "🌲", level: 1, blurb: "Tall trees, paths, and lost sprites." },
   "number-peaks": { name: "Apple Farm", kind: "village", icon: "🍎", level: 2, blurb: "Counting, seeds, and big red apples." },
   "gallery-of-hues": { name: "Color Village", kind: "village", icon: "🎨", level: 2, blurb: "Paint, patterns, and mixing colors." },
   "library-of-tongues": { name: "Harbor Village", kind: "village", icon: "🐟", level: 3, blurb: "Letters, boats, and fish." },

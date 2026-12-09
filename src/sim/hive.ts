@@ -19,7 +19,7 @@ export const HIVE_STORY: StoryCard[] = [
   },
   {
     title: "The quiet",
-    text: "Worry wisps got scared the hum was too big. They are not bad. They hid the notes to keep everyone safe. Then the hive went quiet.",
+    text: "Little sprites lost the buzz-notes in the grass. The hive went quiet. The flowers got sleepy.",
     art: "wisps",
   },
   {
@@ -29,7 +29,7 @@ export const HIVE_STORY: StoryCard[] = [
   },
   {
     title: "Bumble-BOP",
-    text: "When all 20 notes are home, the meadow can hum Bumble-BOP! Every helper bee you freed flies in to join the hum. Thank you for listening.",
+    text: "Bring 20 buzz-notes home. The meadow hums Bumble-BOP, and your helper bees fly in.",
     art: "hum",
   },
 ];
@@ -37,26 +37,26 @@ export const HIVE_STORY: StoryCard[] = [
 export interface HelperWisp {
   questId: string;
   name: string;
-  worry: string;
+  lost: string;
 }
 
-/** One named worry wisp for each side job. They are scared helpers, not villains. */
+/** One lost sprite for each side job. Finishing the job turns them into a helper bee. */
 export const HELPER_WISPS: HelperWisp[] = [
-  { questId: "red-apples", name: "Dot", worry: "Dot worries the apples might bump someone." },
-  { questId: "chicken-eggs", name: "Peep", worry: "Peep worries the eggs might get cold." },
-  { questId: "wheat-bundles", name: "Whisk", worry: "Whisk worries there might not be enough bread." },
-  { questId: "blue-flowers", name: "Petal", worry: "Petal worries the bees might lose the path." },
-  { questId: "acorns", name: "Oakie", worry: "Oakie worries the little trees might be forgotten." },
-  { questId: "shiny-shells", name: "Sandy", worry: "Sandy worries the shells might wash away." },
-  { questId: "pond-fish", name: "Splash", worry: "Splash worries the fish might feel lonely." },
-  { questId: "red-leaves", name: "Rustle", worry: "Rustle worries the bright leaves might be missed." },
-  { questId: "round-stones", name: "Peb", worry: "Peb worries the round stones might get lost." },
-  { questId: "big-pumpkins", name: "Gourd", worry: "Gourd worries the biggest pumpkins might be too heavy." },
-  { questId: "pinecones", name: "Cone", worry: "Cone worries the seeds might not get a cozy spot." },
-  { questId: "town-berries", name: "Berry", worry: "Berry worries the town bushes might stay empty." },
-  { questId: "market-honey", name: "Honey", worry: "Honey worries the hive might stay hungry." },
-  { questId: "clock-stars", name: "Starling", worry: "Starling worries the stars might be forgotten." },
-  { questId: "workshop-wood", name: "Chip", worry: "Chip worries the wood pieces might not find a job." },
+  { questId: "red-apples", name: "Dot", lost: "Dot lost her apples." },
+  { questId: "chicken-eggs", name: "Peep", lost: "Peep lost the eggs." },
+  { questId: "wheat-bundles", name: "Whisk", lost: "Whisk lost the wheat." },
+  { questId: "blue-flowers", name: "Petal", lost: "Petal lost the blue flowers." },
+  { questId: "acorns", name: "Oakie", lost: "Oakie lost the acorns." },
+  { questId: "shiny-shells", name: "Sandy", lost: "Sandy lost the shells." },
+  { questId: "pond-fish", name: "Splash", lost: "Splash lost the fish." },
+  { questId: "red-leaves", name: "Rustle", lost: "Rustle lost the red leaves." },
+  { questId: "round-stones", name: "Peb", lost: "Peb lost the round stones." },
+  { questId: "big-pumpkins", name: "Gourd", lost: "Gourd lost the big pumpkins." },
+  { questId: "pinecones", name: "Cone", lost: "Cone lost the pinecones." },
+  { questId: "town-berries", name: "Berry", lost: "Berry lost the berries." },
+  { questId: "market-honey", name: "Honey", lost: "Honey lost the honey pots." },
+  { questId: "clock-stars", name: "Starling", lost: "Starling lost the paper stars." },
+  { questId: "workshop-wood", name: "Chip", lost: "Chip lost the wood pieces." },
 ];
 
 export function wispFor(questId: string): HelperWisp | undefined {
@@ -92,11 +92,10 @@ export function guideLines(count: number): string[] {
   return [
     "I am Bumble, from the Bumblebop Hive.",
     count >= HIVE_GOAL
-      ? "The hive is humming Bumble-BOP! The wisps came back as helper bees."
-      : `The hive has ${count} of ${HIVE_GOAL} buzz-notes. It is still a little quiet.`,
-    "Worry wisps hid the notes to keep them safe. They are helpers, not villains.",
-    "Each side job has a named worry wisp. Finish it, and they become a helper bee.",
-    "Finish a job with a friend in town. One buzz-note hums home.",
+      ? "The hive is humming Bumble-BOP!"
+      : `Buzz-notes: ${count} of ${HIVE_GOAL}.`,
+    "A lost sprite is near a job. Finish the job and they buzz home.",
+    "Turn a job in. One buzz-note comes back.",
     "Look for the big hive in the town center. It glows as the notes return.",
   ];
 }

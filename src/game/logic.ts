@@ -576,12 +576,12 @@ export function canLearnTalent(
   talents: Talent[],
 ): { ok: boolean; reason?: string } {
   const owned = char.talents[talent.id] ?? 0;
-  if (owned >= talent.maxRank) return { ok: false, reason: "Already at max rank." };
+  if (owned >= talent.maxRank) return { ok: false, reason: "You already learned all of this." };
   const spent = pointsInTree(char, talents, talent.tree);
   if (spent < talent.requires) {
-    return { ok: false, reason: `Requires ${talent.requires} points in this tree.` };
+    return { ok: false, reason: `Learn ${talent.requires} powers in this tree first.` };
   }
-  if (unspentPoints(char) <= 0) return { ok: false, reason: "No talent points left. Level up to earn more." };
+  if (unspentPoints(char) <= 0) return { ok: false, reason: "No stars left. Level up to get more." };
   return { ok: true };
 }
 
