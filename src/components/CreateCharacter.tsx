@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ACCENTS, AVATAR_STYLES, DEFAULT_APPEARANCE, HAIRS, ROBES, SKINS } from "../data/appearance";
 import { CLASSES } from "../data/classes";
 import { useGame } from "../game/context";
-import { getStats, statBlurb, validName } from "../game/logic";
+import { validName } from "../game/logic";
 import type { Appearance, AvatarStyle, ClassId, TierId } from "../types";
 import { REALMS } from "../types";
 import { Avatar } from "./Avatar";
@@ -15,8 +15,6 @@ export function CreateCharacter({ realm }: { realm: TierId }) {
   const [classId, setClassId] = useState<ClassId>("arcanist");
   const error = name.trim().length === 0 ? null : validName(name);
   const chosen = CLASSES.find((study) => study.id === classId) ?? CLASSES[0];
-  const stats = getStats(1, chosen.bonus);
-  const blurbs = statBlurb(stats);
 
   function patch(partial: Partial<Appearance>) {
     setAppearance((prev) => ({ ...prev, ...partial }));
@@ -53,15 +51,7 @@ export function CreateCharacter({ realm }: { realm: TierId }) {
           </div>
           <h2>{name.trim() || "Unnamed scholar"}</h2>
           <p className="muted">{chosen.name}</p>
-          <div className="stat-list">
-            {(Object.keys(stats) as (keyof typeof stats)[]).map((key) => (
-              <div key={key} className="stat" title={blurbs[key]}>
-                <span>{label(key)}</span>
-                <strong>{stats[key]}</strong>
-                <small>{blurbs[key]}</small>
-              </div>
-            ))}
-          </div>
+          <p>{chosen.description}</p>
         </section>
         <section className="panel form-col">
           <h1>Create a scholar</h1>
@@ -146,8 +136,4 @@ function Swatches({ label, values, selected, onPick }: { label: string; values: 
       </div>
     </div>
   );
-}
-
-function label(key: string): string {
-  return key.slice(0, 1).toUpperCase() + key.slice(1);
 }

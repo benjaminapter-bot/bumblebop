@@ -156,29 +156,140 @@ function addCabins(scene: THREE.Scene) {
   scene.add(body, roof);
 }
 
+const AWNINGS = ["#e07a8a", "#7eb6e8", "#ffe08a", "#b7ead4", "#e7c6f5", "#f7c6b0"];
+
+function signTexture(name: string) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 64;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return new THREE.CanvasTexture(canvas);
+  ctx.fillStyle = "#fffaf6";
+  ctx.fillRect(0, 0, 256, 64);
+  ctx.strokeStyle = "#3d2154";
+  ctx.lineWidth = 6;
+  ctx.strokeRect(4, 4, 248, 56);
+  ctx.fillStyle = "#2a1840";
+  ctx.font = "bold 22px Georgia, serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const label = name.length > 18 ? `${name.slice(0, 16)}…` : name;
+  ctx.fillText(label, 128, 34);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+function addStorefront(scene: THREE.Scene, name: string, x: number, y: number) {
+  const away = Math.hypot(x - townData.center.x, y - townData.center.y) || 1;
+  const pull = Math.max(2.4, away);
+  const placedX = townData.center.x + ((x - townData.center.x) / away) * pull;
+  const placedY = townData.center.y + ((y - townData.center.y) / away) * pull;
+  const spot = worldOf(placedX, placedY, 0);
+  const center = worldOf(townData.center.x, townData.center.y, 0);
+  const shop = new THREE.Group();
+  shop.position.copy(spot);
+  shop.rotation.y = Math.atan2(center.x - spot.x, center.z - spot.z);
+  const wall = WALLS[hashName(name) % WALLS.length];
+  const awning = AWNINGS[hashName(name) % AWNINGS.length];
+  shop.add(box(1.7, 2.15, 1.25, wall, 0, 1.08, 0));
+  shop.add(box(1.85, 0.16, 1.4, "#f7f1e4", 0, 2.2, 0));
+  shop.add(box(1.55, 0.16, 0.42, awning, 0, 1.55, 0.72));
+  shop.add(box(0.42, 0.85, 0.08, "#6b3a28", 0, 0.48, 0.66));
+  const pane = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.38, 0.06), new THREE.MeshBasicMaterial({ color: "#fff1c4" }));
+  pane.position.set(-0.42, 1.15, 0.64);
+  const pane2 = pane.clone();
+  pane2.position.x = 0.42;
+  shop.add(pane, pane2);
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 0.32), new THREE.MeshBasicMaterial({ map: signTexture(name) }));
+  board.position.set(0, 1.85, 0.66);
+  shop.add(board);
+  scene.add(shop);
+}
+
 function addShops(scene: THREE.Scene) {
+  const near = townData.shops.filter((shop) => Math.hypot(shop.x - townData.center.x, shop.y - townData.center.y) < 16);
+  const far = townData.shops.filter((shop) => Math.hypot(shop.x - townData.center.x, shop.y - townData.center.y) >= 16);
+  for (const shop of near) addStorefront(scene, shop.n, shop.x, shop.y);
+  if (!far.length) return;
   const dummy = new THREE.Object3D();
-  const body = new THREE.InstancedMesh(new THREE.BoxGeometry(1.35, 1.15, 1.05), new THREE.MeshLambertMaterial({ color: "#ffffff" }), townData.shops.length);
-  body.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(townData.shops.length * 3), 3);
+  const body = new THREE.InstancedMesh(new THREE.BoxGeometry(1.5, 1.8, 1.1), new THREE.MeshLambertMaterial({ color: "#ffffff" }), far.length);
+  body.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(far.length * 3), 3);
   body.castShadow = false;
-  const awning = instances(new THREE.BoxGeometry(1.4, 0.08, 0.35), "#f7f1e4", townData.shops.length);
-  townData.shops.forEach((shop, index) => {
+  far.forEach((shop, index) => {
     const spot = worldOf(shop.x, shop.y, 0);
-    const tint = new THREE.Color(WALLS[hashName(shop.n) % WALLS.length]);
-    dummy.position.set(spot.x, spot.y + 0.6, spot.z);
+    dummy.position.set(spot.x, spot.y + 0.9, spot.z);
     dummy.rotation.set(0, 0, 0);
     dummy.scale.set(1, 1, 1);
     dummy.updateMatrix();
     body.setMatrixAt(index, dummy.matrix);
-    body.setColorAt(index, tint);
-    dummy.position.set(spot.x, spot.y + 1.15, spot.z + 0.45);
-    plant(awning, dummy);
+    body.setColorAt(index, new THREE.Color(WALLS[hashName(shop.n) % WALLS.length]));
   });
-  body.count = townData.shops.length;
+  body.count = far.length;
   body.instanceMatrix.needsUpdate = true;
   if (body.instanceColor) body.instanceColor.needsUpdate = true;
-  awning.instanceMatrix.needsUpdate = true;
-  scene.add(body, awning);
+  scene.add(body);
+}
+
+function addSidewalks(scene: THREE.Scene) {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const trees: THREE.Object3D[] = [];
+  const dummy = new THREE.Object3D();
+  for (const road of townData.roads) {
+    if (road.r < 1 || road.r === 3) continue;
+    const close = road.p.some((point) => Math.hypot(point[0] - townData.center.x, point[1] - townData.center.y) < 18);
+    if (!close) continue;
+    const half = (road.r === 2 ? 1.05 : 0.85) * TILE * WORLD_SCALE;
+    const base = positions.length / 3;
+    for (let i = 0; i < road.p.length; i += 1) {
+      const prev = road.p[Math.max(0, i - 1)];
+      const next = road.p[Math.min(road.p.length - 1, i + 1)];
+      let dx = next[0] - prev[0];
+      let dy = next[1] - prev[1];
+      const len = Math.hypot(dx, dy) || 1;
+      dx /= len;
+      dy /= len;
+      const point = worldOf(road.p[i][0], road.p[i][1], 0.03);
+      positions.push(point.x + -dy * half, point.y, point.z + dx * half, point.x - -dy * half, point.y, point.z - dx * half);
+      if (i % 2 === 0) {
+        dummy.position.set(point.x + -dy * half * 0.92, point.y, point.z + dx * half * 0.92);
+        dummy.rotation.set(0, i, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        trees.push(dummy.clone());
+      }
+    }
+    for (let i = 0; i < road.p.length - 1; i += 1) {
+      const a = base + i * 2;
+      indices.push(a, a + 1, a + 3, a, a + 3, a + 2);
+    }
+  }
+  if (indices.length) {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setIndex(indices);
+    scene.add(new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ color: "#f4efe6" })));
+  }
+  if (!trees.length) return;
+  const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.08, 0.7, 5), new THREE.MeshLambertMaterial({ color: "#6b4428" }), trees.length);
+  const bloom = new THREE.InstancedMesh(new THREE.SphereGeometry(0.38, 7, 5), new THREE.MeshLambertMaterial({ color: "#f3b6d0" }), trees.length);
+  const petals = new THREE.InstancedMesh(new THREE.SphereGeometry(0.1, 6, 5), new THREE.MeshLambertMaterial({ color: "#ffe08a" }), trees.length);
+  trees.forEach((tree, index) => {
+    const base = tree.matrix.clone();
+    trunk.setMatrixAt(index, base);
+    tree.position.y += 0.7;
+    tree.updateMatrix();
+    bloom.setMatrixAt(index, tree.matrix);
+    tree.position.y -= 0.62;
+    tree.position.x += 0.35;
+    tree.updateMatrix();
+    petals.setMatrixAt(index, tree.matrix);
+  });
+  trunk.instanceMatrix.needsUpdate = true;
+  bloom.instanceMatrix.needsUpdate = true;
+  petals.instanceMatrix.needsUpdate = true;
+  scene.add(trunk, bloom, petals);
 }
 
 function hashName(name: string) {
@@ -324,6 +435,7 @@ function addFarm(scene: THREE.Scene) {
 }
 
 export function addTown(scene: THREE.Scene) {
+  addSidewalks(scene);
   addRoads(scene);
   addHomes(scene);
   addCabins(scene);

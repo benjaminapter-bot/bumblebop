@@ -256,7 +256,8 @@ export function dressMeadow(scene: THREE.Scene, castShadows: boolean, worldScale
   const tufts: THREE.Matrix4[] = [];
   const bushes: THREE.Matrix4[] = [];
   const rocks: THREE.Matrix4[] = [];
-  const flowers: THREE.Matrix4[][] = [[], [], []];
+  const flowers: THREE.Matrix4[][] = [[], [], [], []];
+  const blossoms: THREE.Matrix4[] = [];
   const dummy = new THREE.Object3D();
   const tint = new THREE.Color();
 
@@ -300,12 +301,26 @@ export function dressMeadow(scene: THREE.Scene, castShadows: boolean, worldScale
         dummy.updateMatrix();
         bushes.push(dummy.matrix.clone());
       }
-      if ((tile === "grass" || tile === "flower" || tile === "grove" || tile === "haven") && spin % 6 === 2) {
+      if ((tile === "grass" || tile === "flower" || tile === "grove" || tile === "haven" || tile === "park" || tile === "yard") && (tile === "park" || tile === "yard" ? spin % 2 === 0 : spin % 6 === 2)) {
         dummy.position.set(wx, gy + 0.08, wz);
         dummy.rotation.set(0, spin, 0);
         dummy.scale.setScalar(0.7);
         dummy.updateMatrix();
-        flowers[spin % 3].push(dummy.matrix.clone());
+        flowers[spin % 4].push(dummy.matrix.clone());
+        if (tile === "park" || tile === "yard") {
+          dummy.position.x += 0.28;
+          dummy.updateMatrix();
+          flowers[(spin + 1) % 4].push(dummy.matrix.clone());
+          dummy.position.z += 0.22;
+          dummy.updateMatrix();
+          flowers[(spin + 2) % 4].push(dummy.matrix.clone());
+        }
+        if ((tile === "park" || tile === "yard") && spin % 5 === 1 && blossoms.length < 90) {
+          dummy.position.set(wx, gy, wz);
+          dummy.scale.setScalar(0.85 + (spin % 3) * 0.15);
+          dummy.updateMatrix();
+          blossoms.push(dummy.matrix.clone());
+        }
       }
     }
   }
@@ -376,7 +391,23 @@ export function dressMeadow(scene: THREE.Scene, castShadows: boolean, worldScale
     scene.add(rock);
   }
 
-  ["#e07a8a", "#f2d56a", "#f7f4ea"].forEach((color, index) => {
+  if (blossoms.length) {
+    const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.05, 0.08, 0.8, 5), new THREE.MeshLambertMaterial({ color: "#7a4e30" }), blossoms.length);
+    const crown = new THREE.InstancedMesh(new THREE.SphereGeometry(0.42, 7, 5), new THREE.MeshLambertMaterial({ color: "#f7b6d2" }), blossoms.length);
+    const white = new THREE.InstancedMesh(new THREE.SphereGeometry(0.22, 6, 5), new THREE.MeshLambertMaterial({ color: "#fffaf6" }), blossoms.length);
+    blossoms.forEach((matrix, index) => {
+      trunk.setMatrixAt(index, matrix);
+      const lifted = matrix.clone();
+      lifted.elements[13] += 0.85;
+      crown.setMatrixAt(index, lifted);
+      const puff = lifted.clone();
+      puff.elements[13] += 0.15;
+      white.setMatrixAt(index, puff);
+    });
+    scene.add(trunk, crown, white);
+  }
+
+  ["#e07a8a", "#f2d56a", "#f7f4ea", "#d7a0e8"].forEach((color, index) => {
     const bunch = flowers[index];
     if (!bunch.length) return;
     const mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.09, 6, 5), new THREE.MeshLambertMaterial({ color }), bunch.length);

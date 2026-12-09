@@ -79,7 +79,7 @@ export function WorldView() {
   const [charges, setCharges] = useState(0);
   const [dodgeCd, setDodgeCd] = useState(0);
   const [floats, setFloats] = useState<FloatText[]>([]);
-  const [plates, setPlates] = useState<{ id: string; name: string; x: number; y: number; bubble?: string; mark?: string }[]>([]);
+  const [plates, setPlates] = useState<{ id: string; name: string; x: number; y: number; bubble?: string; mark?: string; fade?: number }[]>([]);
   const [doneJobs, setDoneJobs] = useState<string[]>([]);
   const [shopOpen, setShopOpen] = useState(false);
   const [bagOpen, setBagOpen] = useState(false);
@@ -805,10 +805,10 @@ export function WorldView() {
         }
       }
       view.renderer.render(view.scene, view.camera);
-      const nextPlates: { id: string; name: string; x: number; y: number; bubble?: string; mark?: string }[] = [];
-      const project = (id: string, name: string, x: number, y: number, z: number, bubble?: string, mark?: string) => {
+      const nextPlates: { id: string; name: string; x: number; y: number; bubble?: string; mark?: string; fade?: number }[] = [];
+      const project = (id: string, name: string, x: number, y: number, z: number, bubble?: string, mark?: string, fade = 1) => {
         const v = new THREE.Vector3(x, y, z).project(view.camera);
-        if (v.z < 1) nextPlates.push({ id, name, x: (v.x * 0.5 + 0.5) * canvas.clientWidth, y: (-v.y * 0.5 + 0.5) * canvas.clientHeight, bubble, mark });
+        if (v.z < 1) nextPlates.push({ id, name, x: (v.x * 0.5 + 0.5) * canvas.clientWidth, y: (-v.y * 0.5 + 0.5) * canvas.clientHeight, bubble, mark, fade });
       };
       const said = (name: string, emoteBubble?: string) => {
         const row = bubbles.current[name];
@@ -823,27 +823,29 @@ export function WorldView() {
       }
       const nearActors = ACTORS
         .map((spot) => ({ spot, distance: Math.hypot(spot.x - pose.current.x, spot.y - pose.current.z) }))
-        .filter((row) => row.distance < 64)
+        .filter((row) => row.distance < 28)
         .sort((a, b) => a.distance - b.distance)
-        .slice(0, 3);
-      for (const { spot } of nearActors) {
+        .slice(0, 2);
+      for (const { spot, distance } of nearActors) {
         const mesh = npcs.get(spot.id);
-        if (mesh) project(spot.id, spot.name, mesh.position.x, mesh.position.y + 1.85, mesh.position.z, undefined, markerRef.current[spot.id]);
+        if (mesh) project(spot.id, spot.name, mesh.position.x, mesh.position.y + 1.85, mesh.position.z, undefined, markerRef.current[spot.id], Math.max(0.45, 1 - distance / 36));
       }
       const nearbyShops = townShops()
         .map((shop) => ({ shop, distance: Math.hypot(shop.x * TILE - pose.current.x, shop.y * TILE - pose.current.z) }))
-        .filter((row) => row.distance < 52)
+        .filter((row) => row.distance < 18)
         .sort((a, b) => a.distance - b.distance)
-        .slice(0, 5);
-      for (const { shop } of nearbyShops) {
-        project(`shop-${shop.n}-${shop.x}`, shop.n, shop.x * TILE * WORLD_SCALE, groundAt(shop.x * TILE, shop.y * TILE) + 1.5, shop.y * TILE * WORLD_SCALE);
+        .slice(0, 1);
+      for (const { shop, distance } of nearbyShops) {
+        project(`shop-${shop.n}-${shop.x}`, shop.n, shop.x * TILE * WORLD_SCALE, groundAt(shop.x * TILE, shop.y * TILE) + 2.3, shop.y * TILE * WORLD_SCALE, undefined, undefined, Math.max(0.55, 1 - distance / 22));
       }
       if (Math.hypot(pose.current.x - CABIN_DOOR.x, pose.current.z - CABIN_DOOR.y) < 70) {
         project("cabin-mail", `${character.name}'s cabin`, CABIN_DOOR.x * WORLD_SCALE, groundAt(CABIN_DOOR.x, CABIN_DOOR.y) + 1.3, CABIN_DOOR.y * WORLD_SCALE);
       }
       for (const helper of helpers) {
         const mesh = helper.bee.visible ? helper.bee : helper.blob.visible ? helper.blob : null;
-        if (!mesh || Math.hypot(mesh.position.x - focusX, mesh.position.z - focusZ) > 16) continue;
+        if (!mesh) continue;
+        const gap = Math.hypot(mesh.position.x - focusX, mesh.position.z - focusZ);
+        if (gap > 6) continue;
         const label = helper.bee.visible ? `${helper.wisp.name} the bee` : `${helper.wisp.name} the wisp`;
         project(`helper-${helper.wisp.questId}`, label, mesh.position.x, mesh.position.y + 0.45, mesh.position.z);
       }
@@ -1128,7 +1130,7 @@ export function WorldView() {
         }}
       />
       {plates.map((plate) => (
-        <div key={plate.id} className="nameplate" style={{ left: plate.x, top: plate.y }}>
+        <div key={plate.id} className="nameplate" style={{ left: plate.x, top: plate.y, opacity: plate.fade ?? 1 }}>
           {plate.mark && <b className={plate.mark === "?" ? "mark-q" : "mark-bang"}>{plate.mark}</b>}
           {plate.bubble && <span className="speech-bubble">{plate.bubble}</span>}
           {plate.name}
@@ -1448,7 +1450,7 @@ function approachAngle(current: number, target: number, amount: number) {
 }
 
 function settleLabels(
-  plates: { id: string; name: string; x: number; y: number; bubble?: string; mark?: string }[],
+  plates: { id: string; name: string; x: number; y: number; bubble?: string; mark?: string; fade?: number }[],
   width: number,
   height: number,
 ) {
