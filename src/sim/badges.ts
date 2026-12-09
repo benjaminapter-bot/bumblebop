@@ -48,6 +48,7 @@ export const BADGES: BadgeDef[] = [
   { id: "fog-1", name: "Fog Lifter", category: "Story", emoji: "🌤️", how: "Finish the first story chapter." },
   { id: "fog-2", name: "Path Remembered", category: "Story", emoji: "🗺️", how: "Finish the second story chapter." },
   { id: "fog-3", name: "Kindness Returns", category: "Story", emoji: "💖", how: "Finish the third story chapter." },
+  { id: "hive-hero", name: "Hive Hero", category: "Story", emoji: "🐝", how: "Bring every buzz-note home to the Bumblebop Hive." },
   { id: "came-back", name: "Came Back", category: "Habit", emoji: "📅", how: "Play on three different days. Missing a day is okay." },
   { id: "family-adventure", name: "Family Adventure", category: "Family", emoji: "👨‍👩‍👧", how: "Play in a party with your family." },
   { id: "quest-from-home", name: "Quest from Home", category: "Family", emoji: "🏡", how: "Finish a mini quest your grown-up sent." },
@@ -128,7 +129,8 @@ export type BadgeEvent =
   | { type: "day"; day: string }
   | { type: "family" }
   | { type: "homeQuest" }
-  | { type: "quality"; id: string };
+  | { type: "quality"; id: string }
+  | { type: "hive" };
 
 export function applyBadgeEvent(progress: BadgeProgress, event: BadgeEvent): { progress: BadgeProgress; earned: string[] } {
   const next: BadgeProgress = {
@@ -198,7 +200,7 @@ export function applyBadgeEvent(progress: BadgeProgress, event: BadgeEvent): { p
     const ids = ["calm", "curious", "caring", "confident", "brave", "clear", "creative", "connected"];
     if (ids.includes(event.id)) grant(`c-${event.id}`);
     if (ids.every((id) => next.earned.includes(`c-${id}`) || id === event.id)) grant("heart-shining");
-  }
+  } else if (event.type === "hive") grant("hive-hero");
   else if (event.type === "day" && /^\d{4}-\d{2}-\d{2}$/.test(event.day) && !next.days.includes(event.day)) {
     next.days.push(event.day);
     if (next.days.length >= 3) grant("came-back");
@@ -220,6 +222,6 @@ export function isBadgeEvent(value: unknown): value is BadgeEvent {
   if (typeof event.type !== "string") return false;
   return [
     "answer", "retryWin", "phrase", "gift", "help", "group", "breathe", "feeling", "wisp", "rest",
-    "place", "balloon", "secret", "craft", "saveGoal", "decor", "hat", "story", "read", "turn", "day", "family", "homeQuest", "quality",
+    "place", "balloon", "secret", "craft", "saveGoal", "decor", "hat", "story", "read", "turn", "day", "family", "homeQuest", "quality", "hive",
   ].includes(event.type);
 }

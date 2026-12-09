@@ -1,4 +1,4 @@
-export type SoundName = "click" | "correct" | "wrong" | "level" | "fanfare" | "hit" | "spell";
+export type SoundName = "click" | "correct" | "wrong" | "level" | "fanfare" | "hit" | "spell" | "hum";
 
 let context: AudioContext | null = null;
 
@@ -47,6 +47,10 @@ export function playSound(name: SoundName, enabled: boolean): void {
     spell: [
       { freq: 660, dur: 0.06 },
       { freq: 880, dur: 0.1 },
+    ],
+    hum: [
+      { freq: 392, dur: 0.12, type: "sine" },
+      { freq: 494, dur: 0.2, type: "sine" },
     ],
   };
   let when = ctx.currentTime;

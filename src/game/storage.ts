@@ -97,7 +97,7 @@ function cleanCharacter(value: unknown): Character | null {
     hearts: Math.max(0, Math.min(4, Number(raw.hearts ?? 4) || 4)),
     tries: Math.max(0, Math.floor(Number(raw.tries) || 0)),
     journal: Array.isArray(raw.journal) ? raw.journal.filter((entry) => entry && typeof entry.note === "string").slice(0, 40) : [],
-    storyFlags: Array.isArray(raw.storyFlags) ? raw.storyFlags.filter((flag) => typeof flag === "string").slice(0, 80) : [],
+    storyFlags: Array.isArray(raw.storyFlags) ? raw.storyFlags.filter((flag) => typeof flag === "string").slice(0, 160) : [],
     facing: raw.facing === "up" || raw.facing === "left" || raw.facing === "right" ? raw.facing : "down",
   };
 }

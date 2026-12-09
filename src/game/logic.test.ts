@@ -4,6 +4,8 @@ import { addToBag, chooseGoal, depositJar, emptyJar, takeFromBag } from "../sim/
 import { snackHearts } from "../data/itemUses";
 import { eatOrRest } from "../sim/hearts";
 import { groupPress } from "../sim/plates";
+import { bloomStage, buzzCount, freedHelpers, guideLines, HELPER_WISPS, wispFor } from "../sim/hive";
+import { GATHER_QUESTS } from "../data/gathers";
 import {
   completeAtNpc,
   addXp,
@@ -218,5 +220,14 @@ const solo = groupPress({ playerOn: true, friendsOn: 0, plates: 3 });
 equal(solo.buddies, 2, "two buddies stand in when you play alone");
 assert(solo.ready, "the plates sing once everyone is standing");
 assert(!groupPress({ playerOn: false, friendsOn: 2, plates: 3 }).ready, "the quest waits for you too");
+equal(buzzCount(["buzz:a", "buzz:a", "met-ivo"]), 1, "one quest returns one buzz-note");
+equal(bloomStage(0), 0, "a quiet hive has sleepy flowers");
+equal(bloomStage(7), 1, "seven notes open the first blooms");
+equal(bloomStage(20), 4, "a full hive is in full bloom");
+assert(guideLines(7)[1].includes("7 of 20"), "Bumble mentions the hive count");
+assert(GATHER_QUESTS.every((quest) => wispFor(quest.id)), "every side quest has a named worry wisp");
+equal(new Set(HELPER_WISPS.map((wisp) => wisp.name)).size, HELPER_WISPS.length, "helper bees have their own names");
+equal(freedHelpers(["bee:red-apples", "bee:not-a-quest"]).length, 1, "only a finished side quest frees its wisp");
+equal(freedHelpers(["bee:red-apples"])[0]?.name, "Dot", "Dot becomes the apple helper bee");
 
 console.log("logic tests passed");

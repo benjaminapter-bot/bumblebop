@@ -11,6 +11,9 @@ import { replay3, step3, yawFromFacing, type MoveCmd, type Pose3 } from "../sim/
 import { RIDES, rideSpeed, rideUnlocked } from "../sim/rides";
 import { groupPress } from "../sim/plates";
 import { FairMenu, FishingGame, Speedway, TomatoCatch } from "./Fair";
+import { HiveStory } from "./HiveStory";
+import { HIVE_GOAL, HELPER_WISPS, beeFlag, buzzCount, buzzId, freedHelpers, guideLines, wispFor } from "../sim/hive";
+import { createHive, createMeadowFlowers, createWisp, poseBlooms, poseHive } from "../world/hive";
 import { blockedPixel } from "../world/map";
 import { genericFogLine, lineById, openingFor, type Line } from "../story/lines";
 import { labelFor, loadSettings, saveSettings, type ControlSettings } from "../world/bindings";
@@ -110,7 +113,10 @@ export function WorldView() {
   const [emoteOpen, setEmoteOpen] = useState(false);
   const emoteRef = useRef<{ id: string; until: number } | null>(null);
   const [sleepy, setSleepy] = useState(false);
-  const [feelingsOpen, setFeelingsOpen] = useState(true);
+  const [feelingsOpen, setFeelingsOpen] = useState(false);
+  const [storyOpen, setStoryOpen] = useState(false);
+  const [spark, setSpark] = useState(false);
+  const [finale, setFinale] = useState(false);
   const [hint, setHint] = useState("Hi! I am Bumble. Hold W to walk, and Shift to run.");
   const [partsBook, setPartsBook] = useState(false);
   const [wispVisit, setWispVisit] = useState(false);
@@ -136,7 +142,7 @@ export function WorldView() {
   const quizRef = useRef(character?.quiz);
   quizRef.current = character?.quiz;
   const eliteLive = Boolean(character?.quiz && character.quiz.phase !== "done" && QUEST_BY_ID[character.quiz.questId]?.elite);
-  uiLock.current = Boolean(line || calmGame || puzzle || journal || feelingsOpen || emoteOpen || shopOpen || homeOpen || bagOpen || bankOpen || levelUp || practice || fair || groupOpen || menu !== "none" || chatOpen || (game.screen.name !== "world" && !eliteLive));
+  uiLock.current = Boolean(line || calmGame || puzzle || journal || feelingsOpen || storyOpen || finale || emoteOpen || shopOpen || homeOpen || bagOpen || bankOpen || levelUp || practice || fair || groupOpen || menu !== "none" || chatOpen || (game.screen.name !== "world" && !eliteLive));
   const pose = useRef<Pose3>({
     x: character?.x ?? 0,
     z: character?.y ?? 0,
@@ -194,7 +200,15 @@ export function WorldView() {
 
   useEffect(() => {
     if (!character) return;
-    speak("How does your heart feel today? Tap a feeling. There is no wrong answer.");
+    if (buzzCount(character.storyFlags) >= HIVE_GOAL && !character.storyFlags.includes("hive-celebrated")) setFinale(true);
+  }, [character?.storyFlags, character?.id]);
+
+  useEffect(() => {
+    if (!character) return;
+    if (character.storyFlags.includes("heard-bumble-story")) {
+      setFeelingsOpen(true);
+      speak("How does your heart feel today? Tap a feeling. There is no wrong answer.");
+    } else setStoryOpen(true);
     const token = game.save.account?.token;
     if (!token) return;
     void fetch("/api/safety", { headers: { Authorization: `Bearer ${token}` } })
@@ -309,6 +323,21 @@ export function WorldView() {
       view.scene.add(buddy);
     });
     let plateHold = 0;
+    const hive = createHive();
+    hive.position.set(SPAWN.x * WORLD_SCALE, GROUND_Y, (SPAWN.y - 90) * WORLD_SCALE);
+    view.scene.add(hive);
+    const meadow = createMeadowFlowers();
+    meadow.position.copy(hive.position);
+    view.scene.add(meadow);
+    const helpers = HELPER_WISPS.map((wisp, index) => {
+      const blob = createWisp();
+      const bee = createGuide("bee");
+      bee.scale.setScalar(0.38);
+      blob.visible = false;
+      bee.visible = false;
+      view.scene.add(blob, bee);
+      return { wisp, blob, bee, index };
+    });
     const turtle = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 8), new THREE.MeshLambertMaterial({ color: "#3f8f62" }));
     turtle.scale.set(1.35, 0.42, 1.1);
     turtle.visible = false;
@@ -585,6 +614,38 @@ export function WorldView() {
         }
       });
       for (let index = buddyIndex; index < buddies.length; index += 1) buddies[index].visible = false;
+      const notes = buzzCount(flagsRef.current);
+      poseHive(hive, now / 1000, notes);
+      poseBlooms(meadow, notes);
+      const freedIds = new Set(flagsRef.current.filter((flag) => flag.startsWith("bee:")).map((flag) => flag.slice(4)));
+      const hiveFull = notes >= HIVE_GOAL;
+      helpers.forEach((helper) => {
+        const quest = GATHER_QUESTS.find((entry) => entry.id === helper.wisp.questId);
+        const giver = quest ? npcs.get(quest.giverId) : undefined;
+        const base = giver ? giver.position : hive.position;
+        const sameGiver = helpers.filter((other) => {
+          const otherQuest = GATHER_QUESTS.find((entry) => entry.id === other.wisp.questId);
+          return otherQuest?.giverId === quest?.giverId;
+        });
+        const slot = Math.max(0, sameGiver.indexOf(helper));
+        const angle = now / 900 + helper.index;
+        if (freedIds.has(helper.wisp.questId)) {
+          helper.blob.visible = false;
+          helper.bee.visible = true;
+          const home = hiveFull ? hive.position : base;
+          const radius = hiveFull ? 2.1 + (helper.index % 4) * 0.35 : 0.85;
+          const height = hiveFull ? 1.7 : 1.85;
+          helper.bee.position.set(
+            home.x + Math.cos(angle) * radius + (hiveFull ? 0 : (slot - 1) * 0.15),
+            home.y + height + Math.sin(angle * 2) * 0.2,
+            home.z + Math.sin(angle) * radius,
+          );
+        } else if (giver) {
+          helper.bee.visible = false;
+          helper.blob.visible = true;
+          helper.blob.position.set(base.x + (slot - 1) * 0.45, base.y + 2.15 + Math.sin(angle * 2) * 0.08, base.z + 0.2);
+        }
+      });
       plateHold = press.ready ? plateHold + dt : 0;
       if (plateHold > 0.8 && !groupLatch.current) {
         groupLatch.current = true;
@@ -692,20 +753,21 @@ export function WorldView() {
         const mesh = npcs.get(spot.id);
         if (mesh) project(spot.id, spot.name, mesh.position.x, GROUND_Y + 1.85, mesh.position.z, undefined, markerRef.current[spot.id]);
       }
+      const freedNow = freedHelpers(flagsRef.current);
+      project("hive-count", `Helper bees freed: ${freedNow.length} / ${HELPER_WISPS.length}`, hive.position.x, hive.position.y + 3.2, hive.position.z);
+      for (const helper of helpers) {
+        const mesh = helper.bee.visible ? helper.bee : helper.blob.visible ? helper.blob : null;
+        if (!mesh) continue;
+        const label = helper.bee.visible ? `${helper.wisp.name} the bee` : `${helper.wisp.name} the wisp`;
+        project(`helper-${helper.wisp.questId}`, label, mesh.position.x, mesh.position.y + 0.45, mesh.position.z);
+      }
       if (now - plateStamp.current > 120) {
         plateStamp.current = now;
         if (now - hintAt > 9000) {
           hintAt = now;
           const spot = nearest(pose.current.x, pose.current.z);
-          const lines = [
-            "Hi! I am Bumble. Hold W to walk, and Shift to run.",
-            "Press Space to hop.",
-            "Press V to roll.",
-            "Walk up to a friend and press E to talk.",
-            "Press G for a silly dance. Friends can see it.",
-            "Press Enter and tap a hello. You cannot type your own words.",
-          ];
-          setHint(spot ? `Press E to talk to ${spot.name}.` : lines[Math.floor(now / 9000) % lines.length]);
+          const lines = guideLines(buzzCount(flagsRef.current));
+          setHint(spot ? `Press E to talk to ${spot.name}. A finished job brings a buzz-note home.` : lines[Math.floor(now / 9000) % lines.length]);
         }
         for (const region of REGIONS) {
           const inside = pose.current.x >= region.x * TILE && pose.current.x <= (region.x + region.w) * TILE
@@ -889,6 +951,15 @@ export function WorldView() {
     if (slot === 4) dodgeEdge.current += 1;
   }
 
+  function bringNote(id: string) {
+    if (!character || character.storyFlags.includes(buzzId(id))) return;
+    game.addFlag(buzzId(id));
+    setSpark(true);
+    playSound("hum", character.soundOn);
+    window.setTimeout(() => setSpark(false), 1600);
+    if (buzzCount([...character.storyFlags, buzzId(id)]) >= HIVE_GOAL) setFinale(true);
+  }
+
   function sendPhrase(text: string) {
     const phrase = canonicalPhrase(text);
     if (!phrase || !character || !chatAllowed) return;
@@ -982,6 +1053,8 @@ export function WorldView() {
         </div>
       )}
       <aside className="tracker" data-testid="quest-tracker">
+        <p data-testid="hive-meter">{buzzCount(character.storyFlags)}/{HIVE_GOAL} buzz-notes</p>
+        <p data-testid="helper-bees">Helper bees freed: {freedHelpers(character.storyFlags).length} / {HELPER_WISPS.length}</p>
         {job && <p>{jobHave} of {job.need} {job.itemLabel}</p>}
         {jobNote && <p>{jobNote}</p>}
         {active.length ? active.map((title) => <p key={title}>{title}</p>) : !job && <p>The Fog of Forgetting waits.</p>}
@@ -997,6 +1070,31 @@ export function WorldView() {
           </button>
         ))}
       </div>
+      {spark && <div className="buzz-spark" data-testid="buzz-spark">♪ A buzz-note hums home!</div>}
+      {storyOpen && <HiveStory onClose={() => {
+        const first = !flagsRef.current.includes("heard-bumble-story");
+        game.addFlag("heard-bumble-story");
+        setStoryOpen(false);
+        if (first) {
+          setFeelingsOpen(true);
+          speak("How does your heart feel today? Tap a feeling. There is no wrong answer.");
+        }
+      }} />}
+      {finale && (
+        <div className="panel calm-card hive-finale" data-testid="hive-finale">
+          <div className="confetti" aria-hidden="true">{Array.from({ length: 18 }, (_, index) => <i key={index} style={{ background: ["#f2c14b", "#e07a8a", "#d7e7ff", "#7dcea0", "#fff"][index % 5], left: `${(index * 17) % 100}%`, animationDelay: `${index * 0.08}s` }} />)}</div>
+          <h2>Bumble-BOP!</h2>
+          <p>The meadow is humming. Every helper bee you freed flies in to join.</p>
+          <p>{freedHelpers(character.storyFlags).map((wisp) => wisp.name).join(", ") || "Free a side-quest wisp and it will fly in too."}</p>
+          <p>Badge: Hive Hero</p>
+          <button className="btn" type="button" onClick={() => speak("Bumble-BOP! The meadow is humming. The wisps came back as helper bees.")}>Read to me</button>
+          <button className="btn primary" type="button" onClick={() => {
+            game.addFlag("hive-celebrated");
+            void reportBadge(character.id, { type: "hive" });
+            setFinale(false);
+          }}>Hum along</button>
+        </div>
+      )}
       {!chatOpen && <div className="guide-hint" data-testid="guide-hint">
         <strong>Bumble</strong>
         <p>{hint}</p>
@@ -1066,13 +1164,20 @@ export function WorldView() {
         <div className="panel quest-pop" data-testid="npc-talk">
           <h2>{markerRef.current[actor.id] ?? actor.name}</h2>
           <p>{actor.name}</p>
+          {HELPER_WISPS.filter((wisp) => GATHER_QUESTS.find((quest) => quest.id === wisp.questId)?.giverId === actor.id).map((wisp) => (
+            <p key={wisp.questId}>{character.storyFlags.includes(beeFlag(wisp.questId)) ? `${wisp.name} is a helper bee now.` : wisp.worry}</p>
+          ))}
           {job && jobReady && actor.id === job.giverId && (
             <button className="btn primary" type="button" data-testid="gather-turnin" onClick={() => {
               const result = turnInGather(jobHave, job, true);
               if (!result.ok) return;
               grantGuestTurnIn(result.coins);
               playSound("fanfare", character.soundOn);
-              speak(`${job.giverName} says thank you. ${result.coins} coins.`);
+              const wisp = wispFor(job.id);
+              const freedLine = wisp && !character.storyFlags.includes(beeFlag(job.id)) ? ` ${wisp.name} feels safe and becomes a helper bee.` : "";
+              if (wisp) game.addFlag(beeFlag(job.id));
+              speak(`${job.giverName} says thank you. ${result.coins} coins. A buzz-note hums home.${freedLine}`);
+              bringNote(job.id);
               setDoneJobs((ids) => [...ids, job.id]);
               setJob(null);
               setJobReady(false);
@@ -1089,12 +1194,14 @@ export function WorldView() {
                     return;
                   }
                   game.claimTurnIn(quest.id);
-                  speak(`${actor.name} gives you ${result.gained} coins.`);
+                  speak(`${actor.name} gives you ${result.gained} coins. A buzz-note hums home.`);
+                  bringNote(quest.id);
                 } else {
                   const coins = game.claimTurnIn(quest.id);
                   if (!coins) return;
                   grantGuestTurnIn(coins);
-                  speak(`${actor.name} gives you ${coins} coins.`);
+                  speak(`${actor.name} gives you ${coins} coins. A buzz-note hums home.`);
+                  bringNote(quest.id);
                 }
                 playSound("fanfare", character.soundOn);
                 setActor(null);
@@ -1196,6 +1303,7 @@ export function WorldView() {
           <h2>{menu === "keys" ? "Key bindings" : "Menu"}</h2>
           {menu === "menu" && (
             <div className="row-actions">
+              <button className="btn" type="button" onClick={() => { setMenu("none"); setStoryOpen(true); }}>Bumble's story</button>
               <button className="btn" type="button" onClick={() => setMenu("keys")}>Key bindings</button>
               <button className="btn" type="button" onClick={() => game.setScreen({ name: "sheet" })}>Character</button>
               <button className="btn" type="button" onClick={() => setMenu("none")}>Resume</button>

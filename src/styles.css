@@ -491,6 +491,13 @@ p { line-height: 1.55; }
 .race-bar { height: 12px; background: #241910; border-radius: 8px; }
 .race-bar i { display: block; height: 100%; background: #e2b143; border-radius: 8px; }
 .ride-note { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); background: rgba(20,14,11,0.85); padding: 0.35rem 0.7rem; border-radius: 10px; }
+.story-art { width: 100%; height: 120px; background: #1c3a32; border-radius: 12px; }
+.buzz-spark { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); z-index: 6; background: #fff8e8; color: #2a1a0c; border: 2px solid #e2b143; border-radius: 16px; padding: 0.6rem 1rem; font-size: 1.2rem; animation: pop 1.4s ease; }
+.hive-finale { text-align: center; overflow: hidden; }
+.confetti { position: absolute; inset: 0; pointer-events: none; }
+.confetti i { position: absolute; top: -10px; width: 10px; height: 14px; animation: fall 1.8s linear infinite; }
+@keyframes pop { from { transform: translateX(-50%) scale(0.6); opacity: 0; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
+@keyframes fall { to { transform: translateY(280px) rotate(180deg); opacity: 0.2; } }
 .bag-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.3rem; }
 .bag-slot { min-height: 52px; background: #241910; color: #f6ecd7; border-radius: 8px; border: 1px solid #6a5030; font-size: 0.72rem; }
 .bag-slot.on { border-color: #e2b143; }
