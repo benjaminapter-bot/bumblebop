@@ -3,6 +3,7 @@ import { portrait } from "../world/art";
 import type { Line } from "../story/lines";
 import { speak } from "../speech";
 import { iconFor } from "../game/icons";
+import { Spoken } from "./Spoken";
 
 export function DialogueBox({
   line,
@@ -17,7 +18,7 @@ export function DialogueBox({
   const done = count >= line.text.length;
   useEffect(() => {
     setCount(0);
-    speak(`${line.speaker}. ${line.text}`);
+    speak(line.text);
   }, [line.id]);
   useEffect(() => {
     if (done) return;
@@ -30,7 +31,7 @@ export function DialogueBox({
       <img src={face.toDataURL()} alt="" className="portrait" />
       <div>
         <p className="eyebrow">{line.speaker}</p>
-        <p className="type">{line.text.slice(0, count)}</p>
+        <p className="type"><Spoken text={line.text} /></p>
         {done && line.choices && (
           <div className="choices">
             {line.choices.map((choice) => (

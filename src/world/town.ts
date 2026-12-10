@@ -4,6 +4,7 @@ import { groundAt } from "./terrain";
 import townData from "./brighton.json";
 import { joinJunction, placeShopLots } from "./shopLots";
 import { findCrossings, isMainRoad, streetSignName } from "./streets";
+import { mountFootprints } from "./footprints";
 
 const WORLD_SCALE = 0.125;
 const WALLS = ["#f7e7c6", "#f3d2e4", "#e4d7f7", "#d7efe4", "#fde8c8", "#f7d7cf", "#e7eefc"];
@@ -236,6 +237,7 @@ function plant(mesh: THREE.InstancedMesh, dummy: THREE.Object3D) {
 }
 
 function addHomes(scene: THREE.Scene) {
+  if (!townData.houses.length) return;
   const dummy = new THREE.Object3D();
   const body = instances(new THREE.BoxGeometry(1, 1, 1), "#fff", townData.houses.length);
   body.material = new THREE.MeshLambertMaterial({ color: "#ffffff" });
@@ -246,7 +248,7 @@ function addHomes(scene: THREE.Scene) {
   const drive = instances(new THREE.BoxGeometry(0.35, 0.04, 0.9), "#b7b2a8", townData.houses.length);
   const fence = instances(new THREE.BoxGeometry(1.3, 0.28, 0.06), "#f4efe4", townData.houses.length);
   const mail = instances(new THREE.BoxGeometry(0.12, 0.1, 0.16), "#6ea0d8", townData.houses.length);
-  for (const lot of townData.houses) {
+  for (const lot of townData.houses as number[][]) {
     const [x, y, yaw, style, color] = lot;
     const spot = worldOf(x, y, 0);
     const wall = new THREE.Color(WALLS[color % WALLS.length]);
@@ -356,6 +358,7 @@ function addStorefront(scene: THREE.Scene, name: string, x: number, y: number, y
 }
 
 function addShops(scene: THREE.Scene) {
+  if (townData.buildings.length) return;
   const lots = placeShopLots(townData.shops, joinJunction(townData.roads, townData.center));
   const near = lots.filter((shop) => Math.hypot(shop.x - townData.center.x, shop.y - townData.center.y) < 16);
   const far = lots.filter((shop) => Math.hypot(shop.x - townData.center.x, shop.y - townData.center.y) >= 16);
@@ -584,6 +587,7 @@ function addFarm(scene: THREE.Scene) {
 }
 
 export function addTown(scene: THREE.Scene) {
+  mountFootprints(scene);
   addSidewalks(scene);
   addRoads(scene);
   addHomes(scene);

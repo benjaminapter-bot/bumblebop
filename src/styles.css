@@ -56,12 +56,22 @@ p { line-height: 1.55; }
   color: #4a3560;
   border: 1px solid var(--line);
   border-radius: 10px;
-  padding: 0.7rem 1rem;
+  padding: 0.45rem 0.85rem;
   font-family: var(--display);
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
   box-shadow: inset 0 1px 0 rgba(255, 236, 190, 0.35);
-  min-height: 44px;
+  min-height: 52px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
 }
+.kid-btn .btn-icon { font-size: 1.7rem; line-height: 1; }
+.kid-btn .btn-label { font-size: 0.78rem; font-weight: 700; line-height: 1.15; text-align: left; }
+.nav-btn.kid-btn { display: inline-flex; align-items: center; gap: 0.3rem; }
+.nav-btn.kid-btn .btn-icon { font-size: 1.25rem; }
+.nav-btn.kid-btn .btn-label { font-size: 0.72rem; }
+.spoken-word.on { font-weight: 800; background: #ffe08a; color: #2a1840; border-radius: 0.25em; padding: 0 0.12em; }
 .btn:hover { filter: brightness(1.08); }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .btn.primary { background: linear-gradient(180deg, #ffe7a3, #e6c57a); color: #2a1a0c; }

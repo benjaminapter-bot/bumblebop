@@ -9,6 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 0.0.0.0 --port 4173",
     "validate": "tsx scripts/validate.ts",
+    "town": "python3 scripts/fetch-brighton.py",
     "test": "tsx src/game/logic.test.ts && tsx src/speech.test.ts && tsx src/house.test.ts && tsx src/brighton.test.ts && tsx src/ship.test.ts && tsx src/questions.test.ts && tsx src/streets.test.ts && tsx src/play.test.ts && tsx server/server.test.ts",
     "check": "tsc --noEmit && tsx src/game/logic.test.ts && tsx server/server.test.ts && tsx scripts/validate.ts"
   },

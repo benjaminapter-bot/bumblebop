@@ -50,7 +50,35 @@ export const REGIONS: RegionBox[] = [
   { id: "forge-of-code", name: "Forge of Code", floor: "forge", x: 74, y: 54, w: 20, h: 14 },
 ];
 
-export const SPAWN = { x: townData.center.x * TILE + 8, y: townData.center.y * TILE + 8 };
+const spawnTile = townData.spawn ?? townData.center;
+export const SPAWN = { x: spawnTile.x * TILE + 8, y: spawnTile.y * TILE + 8 };
+
+function sidewalkPixel(px: number, py: number) {
+  const tx = px / TILE;
+  const ty = py / TILE;
+  let best = { dist: 99, x: tx, y: ty, tx: 1, ty: 0, side: 1 };
+  for (const road of townData.roads) {
+    for (let i = 1; i < road.p.length; i += 1) {
+      const [x1, y1] = road.p[i - 1];
+      const [x2, y2] = road.p[i];
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len2 = dx * dx + dy * dy || 1;
+      const t = Math.max(0, Math.min(1, ((tx - x1) * dx + (ty - y1) * dy) / len2));
+      const rx = x1 + dx * t;
+      const ry = y1 + dy * t;
+      const dist = Math.hypot(tx - rx, ty - ry);
+      if (dist < best.dist) {
+        const len = Math.hypot(dx, dy) || 1;
+        const cross = dx * (ty - ry) - dy * (tx - rx);
+        best = { dist, x: rx, y: ry, tx: dx / len, ty: dy / len, side: cross >= 0 ? 1 : -1 };
+      }
+    }
+  }
+  const nx = -best.ty * best.side || 1;
+  const ny = best.tx * best.side;
+  return { x: (best.x + nx * 0.75) * TILE, y: (best.y + ny * 0.75) * TILE };
+}
 
 function hash(x: number, y: number): number {
   return Math.abs((x * 73 + y * 151 + 19) % 97);
@@ -196,11 +224,12 @@ export function worldActors(): ActorSpot[] {
     if (!box) continue;
     zone.npcs.forEach((npc, index) => {
       const pos = spot(box, index, 1);
-      actors.push({ id: npc.id, name: npc.name, kind: "npc", x: pos.x, y: pos.y, zoneId: zone.id });
+      const street = sidewalkPixel(pos.x, pos.y);
+      actors.push({ id: npc.id, name: npc.name, kind: "npc", x: street.x, y: street.y, zoneId: zone.id });
     });
     const bossQuest = zone.npcs.flatMap((npc) => npc.quests).find((id) => id.endsWith("boss"));
     const boss = bossQuest ? QUEST_BY_ID[bossQuest] : undefined;
-    const bossPos = spot(box, 3, 0);
+    const bossPos = sidewalkPixel(spot(box, 3, 0).x, spot(box, 3, 0).y);
     actors.push({
       id: `${zone.id}-boss`,
       name: boss?.boss?.name ?? boss?.title ?? "Warden",
@@ -212,12 +241,18 @@ export function worldActors(): ActorSpot[] {
     });
   }
   const haven = byId["safe-haven"];
-  actors.push({ id: "ivo", name: "Archivist Ivo", kind: "npc", x: spot(haven, 1, 1).x, y: spot(haven, 1, 1).y, zoneId: "safe-haven" });
-  actors.push({ id: "farmer-nia", name: "Farmer Nia", kind: "npc", x: SPAWN.x + 40, y: SPAWN.y + 48, zoneId: "number-peaks" });
-  actors.push({ id: "gift-shop", name: "Gift Shop", kind: "npc", x: SPAWN.x - 80, y: SPAWN.y + 24, zoneId: "safe-haven" });
-  actors.push({ id: "banker-penny", name: "Penny the Pig", kind: "npc", x: SPAWN.x - 30, y: SPAWN.y - 36, zoneId: "safe-haven" });
-  actors.push({ id: "baker-oto", name: "Baker Oto", kind: "npc", x: SPAWN.x + 20, y: SPAWN.y - 50, zoneId: "safe-haven" });
-  actors.push({ id: "sunny-fair", name: "Sunny", kind: "npc", x: SPAWN.x + 70, y: SPAWN.y - 40, zoneId: "safe-haven" });
+  const ivo = sidewalkPixel(spot(haven, 1, 1).x, spot(haven, 1, 1).y);
+  actors.push({ id: "ivo", name: "Archivist Ivo", kind: "npc", x: ivo.x, y: ivo.y, zoneId: "safe-haven" });
+  const nia = sidewalkPixel(SPAWN.x + 40, SPAWN.y + 48);
+  const gift = sidewalkPixel(SPAWN.x - 80, SPAWN.y + 24);
+  const penny = sidewalkPixel(SPAWN.x - 30, SPAWN.y - 36);
+  const baker = sidewalkPixel(SPAWN.x + 20, SPAWN.y - 50);
+  const sunny = sidewalkPixel(SPAWN.x + 70, SPAWN.y - 40);
+  actors.push({ id: "farmer-nia", name: "Farmer Nia", kind: "npc", x: nia.x, y: nia.y, zoneId: "number-peaks" });
+  actors.push({ id: "gift-shop", name: "Gift Shop", kind: "npc", x: gift.x, y: gift.y, zoneId: "safe-haven" });
+  actors.push({ id: "banker-penny", name: "Penny the Pig", kind: "npc", x: penny.x, y: penny.y, zoneId: "safe-haven" });
+  actors.push({ id: "baker-oto", name: "Baker Oto", kind: "npc", x: baker.x, y: baker.y, zoneId: "safe-haven" });
+  actors.push({ id: "sunny-fair", name: "Sunny", kind: "npc", x: sunny.x, y: sunny.y, zoneId: "safe-haven" });
   actors.push({ id: "breath", name: "Rest stone", kind: "breath", ...spot(haven, 0, 2) });
   actors.push({ id: "journal", name: "Quiet bench", kind: "journal", ...spot(haven, 2, 2) });
   actors.push({ id: "sign", name: "For families", kind: "sign", ...spot(haven, 3, 1) });

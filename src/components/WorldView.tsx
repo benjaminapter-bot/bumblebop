@@ -23,6 +23,7 @@ import { locomotionOf, poseFigure } from "../world/figure";
 import { createGuide, poseGuide } from "../world/guide";
 import { syncOutfit, tickOutfit } from "../world/outfit";
 import { CABIN_DOOR, townShops } from "../world/town";
+import { updateTownChunks } from "../world/footprints";
 import { TownMap } from "./TownMap";
 import { useWallet } from "../game/wallet";
 import { GiftShop, HomeRoom } from "./TownPanels";
@@ -813,6 +814,7 @@ export function WorldView() {
           view.remotes.delete(id);
         }
       }
+      updateTownChunks(view.camera.position.x, view.camera.position.z);
       view.renderer.render(view.scene, view.camera);
       const nextPlates: { id: string; name: string; x: number; y: number; bubble?: string; mark?: string; fade?: number }[] = [];
       const project = (id: string, name: string, x: number, y: number, z: number, bubble?: string, mark?: string, fade = 1) => {

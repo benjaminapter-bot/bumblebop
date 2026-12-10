@@ -51,8 +51,29 @@ export function TownMap({ name, onClose }: { name: string; onClose: () => void }
         ctx.fillText(label.n, lx, ly);
       }
     }
-    ctx.fillStyle = "#e07a8a";
-    for (const shop of townData.shops) ctx.fillRect(shop.x * scaleX - 1.5, shop.y * scaleY - 1.5, 3, 3);
+    ctx.fillStyle = "rgba(196, 140, 106, 0.9)";
+    for (const building of townData.buildings) {
+      if (building.p.length < 3) continue;
+      ctx.beginPath();
+      building.p.forEach((point, index) => {
+        const x = point[0] * scaleX;
+        const y = point[1] * scaleY;
+        if (index === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.fillStyle = "#9b2c6b";
+    for (const shop of townData.shops) ctx.fillRect(shop.x * scaleX - 2, shop.y * scaleY - 2, 4, 4);
+    ctx.font = "bold 11px Georgia, serif";
+    for (const shop of townData.shops) {
+      if (!/joe's brooklyn pizza|cvs pharmacy/i.test(shop.n)) continue;
+      ctx.strokeStyle = "#fffaf6";
+      ctx.strokeText(shop.n, shop.x * scaleX + 4, shop.y * scaleY);
+      ctx.fillStyle = "#2a1840";
+      ctx.fillText(shop.n, shop.x * scaleX + 4, shop.y * scaleY);
+    }
     const hx = townData.cabin.x * scaleX;
     const hy = townData.cabin.y * scaleY;
     ctx.beginPath();

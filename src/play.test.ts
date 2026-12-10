@@ -1,6 +1,6 @@
 import { QUESTS } from "./data/quests";
 import { questionsFor } from "./data/quests/access";
-import { iconFor } from "./game/icons";
+import { iconFor, iconIsNeutral } from "./game/icons";
 import { ABILITIES, castAbility } from "./sim/abilities";
 import { EMOTES } from "./sim/emotes";
 import { createFigure, poseFigure } from "./world/figure";
@@ -42,13 +42,16 @@ let pictured = 0;
 for (const quest of QUESTS) {
   for (const tier of TIERS) {
     for (const question of questionsFor(quest, tier as TierId)) {
-      assert(iconFor(question.prompt), `${question.id} has no picture`);
+      assert(iconFor(question.prompt) && iconIsNeutral(iconFor(question.prompt)), `${question.id} has no picture`);
       const choices = question.type === "mc" ? question.choices : question.answers;
-      for (const choice of choices) assert(iconFor(choice), `${question.id} answer has no picture`);
+      for (const choice of choices) assert(iconFor(choice) && iconIsNeutral(iconFor(choice)), `${question.id} answer icon gives away the answer`);
       pictured += 1;
     }
   }
 }
 assert(pictured > 100, "quiz pictures were not checked");
+assert(iconFor("We cannot have everything we want") === "🧺", "scarcity's real answer is a limited basket, not an X");
+assert(iconFor("Everything is free") === "🎁", "free is a gift, not a check mark");
+assert(iconFor("No one chooses") === "🤷", "nobody choosing is a shrug, not an X");
 
 console.log("play tests passed");

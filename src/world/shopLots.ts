@@ -17,8 +17,8 @@ export interface ShopLot {
   yaw: number;
 }
 
-const SETBACK = 1.05;
-const RADIUS = 0.62;
+const SETBACK = 0.55;
+const RADIUS = 0.28;
 
 function nearestRoad(x: number, y: number, roads: RoadLine[]) {
   let best = { dist: 99, x, y, tx: 1, ty: 0, side: 1 };
@@ -44,10 +44,6 @@ function nearestRoad(x: number, y: number, roads: RoadLine[]) {
   return best;
 }
 
-function overlaps(a: ShopLot, b: ShopLot) {
-  return Math.hypot(a.x - b.x, a.y - b.y) < RADIUS * 2;
-}
-
 export function footprintsOverlap(lots: { x: number; y: number }[], radius = RADIUS) {
   for (let i = 0; i < lots.length; i += 1) {
     for (let j = i + 1; j < lots.length; j += 1) {
@@ -57,27 +53,29 @@ export function footprintsOverlap(lots: { x: number; y: number }[], radius = RAD
   return false;
 }
 
-/** Sit each shop on the side of its nearest street, then slide along that street until footprints clear. */
+/**
+ * Keep each shop on its real spot. If the point sits in the roadway, step it
+ * onto the sidewalk on that same side. Never slide it along the street.
+ */
 export function placeShopLots(shops: ShopPoint[], roads: RoadLine[]): ShopLot[] {
   const placed: ShopLot[] = [];
-  const sorted = [...shops].sort((a, b) => a.n.localeCompare(b.n) || a.x - b.x);
-  for (const shop of sorted) {
+  for (const shop of shops) {
     const road = nearestRoad(shop.x, shop.y, roads);
     const nx = -road.ty * road.side;
     const ny = road.tx * road.side;
-    const lot: ShopLot = {
-      n: shop.n,
-      x: road.x + nx * SETBACK,
-      y: road.y + ny * SETBACK,
-      yaw: Math.atan2(-nx, -ny),
-    };
-    for (let step = 0; step < 120 && placed.some((other) => overlaps(lot, other)); step += 1) {
-      const sign = step % 2 === 0 ? 1 : -1;
-      const hop = Math.ceil((step + 1) / 2) * (RADIUS * 2 + 0.12);
-      lot.x = road.x + road.tx * sign * hop + nx * SETBACK;
-      lot.y = road.y + road.ty * sign * hop + ny * SETBACK;
+    let x = shop.x;
+    let y = shop.y;
+    if (road.dist < 0.4) {
+      x = road.x + nx * SETBACK;
+      y = road.y + ny * SETBACK;
     }
-    placed.push(lot);
+    let guard = 0;
+    while (placed.some((other) => Math.hypot(other.x - x, other.y - y) < RADIUS * 2) && guard < 3) {
+      x += nx * 0.22;
+      y += ny * 0.22;
+      guard += 1;
+    }
+    placed.push({ n: shop.n, x, y, yaw: Math.atan2(-nx, -ny) });
   }
   return placed;
 }

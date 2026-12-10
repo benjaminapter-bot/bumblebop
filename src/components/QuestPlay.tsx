@@ -9,6 +9,7 @@ import { Avatar } from "./Avatar";
 import { protectorFor } from "../data/parts";
 import { speak, speakLines } from "../speech";
 import { iconFor } from "../game/icons";
+import { Spoken } from "./Spoken";
 
 export function QuestPlay({ questId }: { questId: string }) {
   const game = useGame();
@@ -31,7 +32,7 @@ export function QuestPlay({ questId }: { questId: string }) {
     if ((session.phase === "quiz" || session.phase === "retry") && questionList[session.questionIndex]) {
       const asked = questionList[session.questionIndex];
       const lines = [asked.prompt];
-      if (asked.type === "mc") asked.choices.forEach((choice, index) => lines.push(`Number ${index + 1}. ${choice}`));
+      if (asked.type === "mc") asked.choices.forEach((choiceText) => lines.push(choiceText));
       speakLines(lines);
     }
     if (session.phase === "feedback" && session.feedback) {
@@ -168,7 +169,7 @@ export function QuestPlay({ questId }: { questId: string }) {
             {quest.elite && <span>About {strikesNeeded(session)} more true answers</span>}
           </div>
           {session.phase === "retry" && <p className="retry-banner">Second chance — this miss is not final. Try once more.</p>}
-          <h2><span className="choice-icon" aria-hidden="true">{iconFor(question.prompt)}</span> {question.prompt}</h2>
+          <h2><span className="choice-icon" aria-hidden="true">{iconFor(question.prompt)}</span> <Spoken text={question.prompt} /></h2>
           <button className="btn" type="button" onClick={() => {
             const lines = [question.prompt];
             if (question.type === "mc") question.choices.forEach((choiceText, index) => lines.push(`Number ${index + 1}. ${choiceText}`));
@@ -188,7 +189,7 @@ export function QuestPlay({ questId }: { questId: string }) {
                     onClick={() => setChoice(index)}
                   >
                     <span className="choice-icon" aria-hidden="true">{gone ? "🚫" : iconFor(label)}</span>
-                    <span className="choice-words">{gone ? "Not this one" : label}</span>
+                    <span className="choice-words">{gone ? "Not this one" : <Spoken text={label} />}</span>
                     <span className="mini-speaker" role="button" aria-label={`Hear ${label}`} onClick={(event) => { event.stopPropagation(); speak(label); }}>🔊</span>
                   </button>
                 );
