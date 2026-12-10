@@ -27,13 +27,16 @@ export function mountScene(canvas: HTMLCanvasElement): SceneHandle {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !narrow, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, narrow ? 1.25 : 1.5));
   renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = false;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.22;
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog("#d5e3d2", 18, 56);
-  const camera = new THREE.PerspectiveCamera(52, 1, 0.1, 160);
+  scene.fog = null;
+  const camera = new THREE.PerspectiveCamera(52, 1, 0.1, 220);
   scene.userData.viewCamera = camera;
-  scene.add(new THREE.HemisphereLight("#d5e6ff", "#3c5a38", 0.85));
+  scene.add(new THREE.HemisphereLight("#cfe8ff", "#b7e6a8", 1.65));
+  scene.add(new THREE.AmbientLight("#fff6e8", 0.55));
   dressMeadow(scene, true, WORLD_SCALE, GROUND_Y);
 
   const player = person("#1e3a5f", "#a15c2e", "#f0c9a0", "#e3c27a");

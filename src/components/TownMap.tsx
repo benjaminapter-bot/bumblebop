@@ -21,8 +21,9 @@ export function TownMap({ name, onClose }: { name: string; onClose: () => void }
     ctx.fillStyle = "#7ec4d8";
     for (const water of townData.water) fill(ctx, water.p, scaleX, scaleY);
     for (const road of townData.roads) {
-      ctx.strokeStyle = road.r === 3 ? "#e2b143" : road.r >= 2 ? "#f7f4ee" : "#d9d4c8";
-      ctx.lineWidth = road.r >= 2 ? 3 : road.r === 1 ? 2 : 1;
+      const main = road.r >= 1 || /monroe|elmwood|winton/i.test(road.n);
+      ctx.strokeStyle = road.r === 3 ? "#e2b143" : "#3c4148";
+      ctx.lineWidth = road.r === 3 ? 2 : main ? 5 : 2.5;
       ctx.beginPath();
       road.p.forEach((point, index) => {
         const x = point[0] * scaleX;
@@ -31,13 +32,23 @@ export function TownMap({ name, onClose }: { name: string; onClose: () => void }
         else ctx.lineTo(x, y);
       });
       ctx.stroke();
+      if (main && road.r !== 3) {
+        ctx.strokeStyle = "#f2c14b";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
     }
-    ctx.fillStyle = "#5c4a38";
-    ctx.font = "11px Georgia, serif";
+    ctx.font = "bold 12px Georgia, serif";
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "#fffaf6";
+    ctx.fillStyle = "#2a1840";
     for (const label of townData.labels) {
       if (label.k === "street" || label.k === "trail" || label.k === "place" || label.k === "park" || label.k === "water" || label.k === "library" || label.k === "school" || label.k === "townhall") {
         const lift = (label.n.length % 5) * 11 - 16;
-        ctx.fillText(label.n, label.x * scaleX + 4, label.y * scaleY + lift);
+        const lx = label.x * scaleX + 4;
+        const ly = label.y * scaleY + lift;
+        ctx.strokeText(label.n, lx, ly);
+        ctx.fillText(label.n, lx, ly);
       }
     }
     ctx.fillStyle = "#e07a8a";

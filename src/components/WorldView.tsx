@@ -35,6 +35,7 @@ import { GATHER_NODES, GATHER_QUESTS, type GatherQuest } from "../data/gathers";
 import { afterPickup, tryGather, turnInGather } from "../sim/gather";
 import { actorMark, coinsForQuest, nearestMarked } from "../sim/turnin";
 import { speak } from "../speech";
+import { ABILITIES, castAbility } from "../sim/abilities";
 import { grantGuestTurnIn, turnInQuest } from "../game/wallet";
 import { reportBadge, useBadges } from "../game/badgeBook";
 import { BADGE_BY_ID } from "../sim/badges";
@@ -112,6 +113,8 @@ export function WorldView() {
   const [sleepy, setSleepy] = useState(false);
   const [storyOpen, setStoryOpen] = useState(false);
   const [spark, setSpark] = useState(false);
+  const [sparkBurst, setSparkBurst] = useState(false);
+  const [cue, setCue] = useState<string | null>(null);
   const [finale, setFinale] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   const [atCabin, setAtCabin] = useState(false);
@@ -719,9 +722,16 @@ export function WorldView() {
       });
       if (loco === "walk" || loco === "run") walkPhase += dt * (loco === "run" ? 13 : 8);
       if (emoteRef.current && emoteRef.current.until < now) emoteRef.current = null;
-      poseFigure(view.player, { locomotion: loco, emote: emoteRef.current?.id ?? null, time: now / 1000, phase: walkPhase });
+      if ((loco === "walk" || loco === "run") && emoteRef.current && EMOTE_BY_ID[emoteRef.current.id]?.loop) emoteRef.current = null;
+      const showing = emoteRef.current?.id ?? null;
+      poseFigure(view.player, { locomotion: loco, emote: showing, time: now / 1000, phase: walkPhase });
       syncOutfit(view.player, outfitRef.current);
-      tickOutfit(view.player, now / 1000);
+      tickOutfit(view.player, now / 1000, showing);
+      for (const mesh of npcs.values()) {
+        const actor = mesh.userData.actor as { x: number; y: number } | undefined;
+        const close = actor && showing && Math.hypot(actor.x - pose.current.x, actor.y - pose.current.z) < 48;
+        poseFigure(mesh, { locomotion: "idle", emote: close ? showing : null, time: now / 1000, phase: 0 });
+      }
       const focusX = pose.current.x * WORLD_SCALE;
       const focusZ = pose.current.z * WORLD_SCALE;
       const behindX = -Math.sin(pose.current.yaw);
@@ -731,7 +741,6 @@ export function WorldView() {
       const guideGround = groundAt(guide.position.x / WORLD_SCALE, guide.position.z / WORLD_SCALE);
       guide.lookAt(focusX, guideGround + 0.5, focusZ);
       poseGuide(guide, now / 1000, loco === "jump" || loco === "dodge", guideGround);
-      for (const mesh of npcs.values()) poseFigure(mesh, { locomotion: "idle", time: now / 1000, phase: 0 });
       for (const [id, pair] of markMeshes) {
         const kind = markerRef.current[id] ?? "";
         pair.bang.visible = kind === "!";
@@ -1052,17 +1061,59 @@ export function WorldView() {
     setTarget({ id: next.id, name: next.name, kind: next.kind });
   }
 
-  function useSlot(slot: number) {
-    cdUntil.current[slot] = performance.now() + 800;
-    if (slot === 0 && charges > 0) {
-      setCharges((n) => n - 1);
-      setFloats((rows) => [...rows, { id: Date.now(), text: "Charged strike", x: 50, y: 40 }].slice(-6));
+  function nearestFoe() {
+    let best = 999;
+    let name = "";
+    for (const spot of ACTORS) {
+      if (spot.kind !== "npc" && spot.kind !== "boss") continue;
+      const dist = Math.hypot(spot.x - pose.current.x, spot.y - pose.current.z);
+      if (dist < best) {
+        best = dist;
+        name = spot.name;
+      }
     }
-    if (slot === 1) playSound("spell", character?.soundOn !== false);
-    if (slot === 2) wsRef.current?.send(JSON.stringify({ t: "encourage" }));
-    if (slot === 3 && target) wsRef.current?.send(JSON.stringify({ t: "help", id: target.id }));
-    if (slot === 4) dodgeEdge.current += 1;
-    if (slot === 7) setMapOpen(true);
+    return { name, dist: best };
+  }
+
+  function useSlot(slot: number) {
+    const foe = nearestFoe();
+    const targetDist = target ? Math.hypot((ACTORS.find((spot) => spot.id === target.id)?.x ?? pose.current.x) - pose.current.x, (ACTORS.find((spot) => spot.id === target.id)?.y ?? pose.current.z) - pose.current.z) : null;
+    const result = castAbility(slot, target ? targetDist : null, foe.dist < 900 ? foe.dist : null);
+    if (result.effect === "none") return;
+    cdUntil.current[slot] = performance.now() + result.cooldown;
+    if (result.effect === "spark") {
+      setSparkBurst(true);
+      window.setTimeout(() => setSparkBurst(false), 900);
+      playSound("spell", character?.soundOn !== false);
+      speak(result.speak);
+      setFloats((rows) => [...rows, { id: Date.now(), text: `✨ ${result.amount}`, x: 48, y: 42 }].slice(-6));
+      return;
+    }
+    if (result.effect === "cue") {
+      setCue(result.icon + " " + result.speak);
+      speak(result.speak);
+      window.setTimeout(() => setCue(null), 1600);
+      return;
+    }
+    if (result.effect === "emote") {
+      playEmote(result.emote);
+      if (result.speak) {
+        speak(result.speak);
+        setSparkBurst(true);
+        window.setTimeout(() => setSparkBurst(false), 900);
+      }
+      return;
+    }
+    if (result.effect === "talk") {
+      talkRef.current();
+      return;
+    }
+    if (result.effect === "dodge") {
+      dodgeEdge.current += 1;
+      return;
+    }
+    if (result.effect === "open-map") setMapOpen(true);
+    if (result.effect === "open-sheet") game.setScreen({ name: "sheet" });
   }
 
   function bringNote(id: string) {
@@ -1108,10 +1159,10 @@ export function WorldView() {
   const heartCount = character.hearts ?? 4;
   const red = lamps.filter(Boolean).length;
   const blue = lamps.length - red;
-  const actions = ["Strike", "Spark", "Encourage", "Help Up", "Dodge", "Talk", "Wave", "Map", "Sheet"];
+  const actions = ABILITIES;
 
   return (
-    <div className={`world3d ${character.calm < 35 ? "stormy" : ""}`} data-testid="world-3d">
+    <div className="world3d" data-testid="world-3d">
       <canvas ref={canvasRef} className="view3d" data-testid="view3d" />
       <div
         className="joystick"
@@ -1194,22 +1245,24 @@ export function WorldView() {
         <p data-testid="helper-bees">Helper bees freed: {freedHelpers(character.storyFlags).length} / {HELPER_WISPS.length}</p>
         {job && <p>{jobHave} of {job.need} {job.itemLabel}</p>}
         {jobNote && <p>{jobNote}</p>}
-        {active.length ? active.map((title) => <p key={title}>{title}</p>) : !job && <p>Find a yellow !</p>}
+        {active.length ? active.map((title) => <p key={title}>{title}</p>) : !job && <p>Look for a yellow star. That is a job.</p>}
       </aside>
       <canvas ref={miniRef} className="minimap" width={140} height={100} data-testid="minimap" onClick={() => setMapOpen(true)} />
       {atCabin && !homeOpen && <button className="btn talk-btn" type="button" onClick={() => setHomeOpen(true)}>Go inside</button>}
       {mapOpen && <TownMap name={character.name} onClose={() => setMapOpen(false)} />}
       <div className="action-bar" data-testid="action-bar">
         {actions.map((label, index) => (
-          <button key={label} className="slot" type="button" title={`${label} (${index + 1})`} onClick={() => useSlot(index)}>
-            <b>{index + 1}</b>
-            <span>{label}</span>
+          <button key={label.id} className="slot" type="button" title={`${label.name} (${index + 1})`} aria-label={label.name} onClick={() => useSlot(index)}>
+            <b>{label.icon}</b>
+            <span>{index + 1}</span>
             {(index === 4 ? dodgeCd > 0 : cds[index] > 0) && <i style={{ ["--cd" as string]: `${Math.min(100, (index === 4 ? dodgeCd / 1.15 : cds[index]) * 100)}%` }} />}
             {index === 0 && charges > 0 && <em>{charges}</em>}
           </button>
         ))}
       </div>
       {spark && <div className="buzz-spark" data-testid="buzz-spark">♪ A buzz-note hums home!</div>}
+      {sparkBurst && <div className="spark-burst" data-testid="spark-burst">✨ Spark!</div>}
+      {cue && <div className="spark-burst" data-testid="ability-cue">{cue}</div>}
       {storyOpen && <HiveStory onClose={() => {
         const first = !flagsRef.current.includes("heard-bumble-story");
         game.addFlag("heard-bumble-story");
@@ -1239,7 +1292,9 @@ export function WorldView() {
       {emoteOpen && (
         <div className="emote-wheel" data-testid="emote-wheel">
           {EMOTES.map((emote) => (
-            <button key={emote.id} className="btn" type="button" onClick={() => playEmote(emote.id)}>{emote.bubble} {emote.label}</button>
+            <button key={emote.id} className="emote-pic" type="button" title={emote.label} aria-label={emote.label} data-testid={`emote-${emote.id}`} onMouseEnter={() => speak(emote.label)} onFocus={() => speak(emote.label)} onClick={() => { speak(emote.label); playEmote(emote.id); }}>
+              <span>{emote.bubble}</span>
+            </button>
           ))}
         </div>
       )}

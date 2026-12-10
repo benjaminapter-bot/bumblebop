@@ -168,8 +168,35 @@ function applyEmote(bones: Bones, id: string, time: number): boolean {
     return true;
   }
   if (id === "wave") {
-    bones.armR.rotation.x = -2.4;
-    bones.armR.rotation.z = Math.sin(time * 10) * 0.45;
+    bones.armR.rotation.x = -2.6;
+    bones.armR.rotation.z = Math.sin(time * 9) * 0.85;
+    bones.armR.rotation.y = Math.sin(time * 9) * 0.35;
+    return true;
+  }
+  if (id === "wiggle") {
+    bones.hips.position.y = 0.78 + hop * 0.12;
+    bones.hips.rotation.z = Math.sin(time * 8) * 0.35;
+    bones.torso.rotation.z = Math.sin(time * 8) * 0.45;
+    bones.armL.rotation.z = 0.8 + Math.sin(time * 8) * 0.6;
+    bones.armR.rotation.z = -0.8 + Math.sin(time * 8) * 0.6;
+    return true;
+  }
+  if (id === "robot") {
+    const step = Math.sin(time * 4) > 0 ? 1 : -1;
+    bones.torso.rotation.y = step * 0.45;
+    bones.armL.rotation.x = step > 0 ? -1.4 : -0.2;
+    bones.armR.rotation.x = step > 0 ? -0.2 : -1.4;
+    bones.armL.rotation.z = 0.4;
+    bones.armR.rotation.z = -0.4;
+    bones.legL.rotation.x = step * 0.4;
+    bones.legR.rotation.x = -step * 0.4;
+    return true;
+  }
+  if (id === "swing") {
+    const swing = Math.sin(time * 6);
+    bones.armL.rotation.x = -0.4 + swing * 1.3;
+    bones.armR.rotation.x = -0.4 - swing * 1.3;
+    bones.hips.rotation.y = swing * 0.35;
     return true;
   }
   if (id === "flex") {
@@ -201,9 +228,11 @@ function applyEmote(bones: Bones, id: string, time: number): boolean {
     return true;
   }
   if (id === "cheer") {
-    bones.hips.position.y = 0.78 + hop * 0.18;
-    bones.armL.rotation.x = -2.7;
-    bones.armR.rotation.x = -2.7;
+    bones.hips.position.y = 0.78 + hop * 0.32;
+    bones.armL.rotation.x = -2.85;
+    bones.armR.rotation.x = -2.85;
+    bones.armL.rotation.z = 0.25;
+    bones.armR.rotation.z = -0.25;
     return true;
   }
   if (id === "sit") {

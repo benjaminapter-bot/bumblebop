@@ -55,11 +55,11 @@ function rawHeight(tx: number, ty: number) {
   const wild = 1 - flat;
   const roll = Math.pow(Math.max(0, fbm(tx * 0.07, ty * 0.07) - 0.28), 1.05) * 9;
   const swell = Math.max(0, Math.sin(tx * 0.16) * Math.cos(ty * 0.12)) * 4.2;
-  let height = (roll + swell) * wild;
+  let height = (roll + swell) * wild * 0.18;
   const edge = Math.min(tx, ty, MAP_W - tx, MAP_H - ty);
   if (edge < 9) {
     const ridge = Math.sin((Math.max(0, edge) / 9) * Math.PI) * 9.2;
-    height = Math.max(height, ridge * (1 - flat * 0.92));
+    height = Math.max(height, ridge * 0.28 * (1 - flat * 0.92));
   }
   return height;
 }
@@ -116,11 +116,10 @@ export function buildTerrainMesh() {
   const colors: number[] = [];
   const indices: number[] = [];
   const stride = MAP_W + 1;
-  const grass = new THREE.Color("#3e8a4c");
+  const grass = new THREE.Color("#63d36e");
   const dirt = new THREE.Color("#8a6844");
   const rock = new THREE.Color("#8d8a84");
   const snow = new THREE.Color("#e7eef2");
-  const path = new THREE.Color("#c4a06a");
   const shore = new THREE.Color("#c2b48a");
   for (let y = 0; y <= MAP_H; y += 1) {
     for (let x = 0; x <= MAP_W; x += 1) {
@@ -131,7 +130,8 @@ export function buildTerrainMesh() {
         Math.abs(HEIGHTS[y * stride + x] - HEIGHTS[Math.max(0, y - 1) * stride + x]),
         Math.abs(HEIGHTS[y * stride + x] - HEIGHTS[y * stride + Math.max(0, x - 1)]),
       );
-      const color = tile === "snow" ? snow : tile === "road" ? new THREE.Color("#7d8188") : tile === "path" || tile === "bridge" ? path : tile === "park" || tile === "yard" ? new THREE.Color("#7fbf6a") : tile === "water" ? shore : slope > 1.35 || height > 5.2 ? rock : slope > 0.7 || height > 2.6 ? dirt : grass;
+      const lawn = tile === "park" || tile === "yard" || tile === "haven" || tile === "grove" || tile === "flower" || tile === "grass" || tile === "path";
+      const color = tile === "snow" ? snow : tile === "water" ? shore : tile === "rock" ? rock : lawn || tile === "road" || tile === "bridge" ? grass : slope > 2.4 ? dirt : grass;
       const wobble = 0.9 + hash2(x, y) * 0.18;
       colors.push(color.r * wobble, color.g * wobble, color.b * wobble);
     }

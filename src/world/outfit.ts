@@ -107,9 +107,15 @@ export function petHover(time: number) {
   return 0.22 + Math.sin(time * 7) * 0.04;
 }
 
-export function tickOutfit(group: THREE.Group, time: number) {
+const PET_DANCES = new Set(["wiggle", "robot", "chicken", "spin", "swing", "noodle", "dance", "cheer"]);
+
+export function tickOutfit(group: THREE.Group, time: number, emote?: string | null) {
   const blade = group.userData.propeller as THREE.Object3D | undefined;
   if (blade) blade.rotation.y = time * 14;
   const pet = group.userData.pet as THREE.Object3D | undefined;
-  if (pet) pet.position.y = petHover(time);
+  if (!pet) return;
+  const dancing = Boolean(emote && PET_DANCES.has(emote));
+  pet.position.y = petHover(time) + (dancing ? 0.1 : 0);
+  pet.rotation.z = dancing ? Math.sin(time * 8) * 0.6 : 0;
+  pet.rotation.y = emote === "spin" ? time * 6 : 0;
 }

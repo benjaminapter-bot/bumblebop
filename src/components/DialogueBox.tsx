@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { portrait } from "../world/art";
 import type { Line } from "../story/lines";
+import { speak } from "../speech";
+import { iconFor } from "../game/icons";
 
 export function DialogueBox({
   line,
@@ -15,6 +17,7 @@ export function DialogueBox({
   const done = count >= line.text.length;
   useEffect(() => {
     setCount(0);
+    speak(`${line.speaker}. ${line.text}`);
   }, [line.id]);
   useEffect(() => {
     if (done) return;
@@ -31,8 +34,9 @@ export function DialogueBox({
         {done && line.choices && (
           <div className="choices">
             {line.choices.map((choice) => (
-              <button key={choice.label} className="btn" type="button" onClick={() => onChoice(choice)}>
-                {choice.label}
+              <button key={choice.label} className="choice" type="button" title={choice.label} onMouseEnter={() => speak(choice.label)} onClick={() => onChoice(choice)}>
+                <span className="choice-icon" aria-hidden="true">{iconFor(choice.label)}</span>
+                <span className="choice-words">{choice.label}</span>
               </button>
             ))}
           </div>

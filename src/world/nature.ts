@@ -425,9 +425,9 @@ export function dressMeadow(scene: THREE.Scene, castShadows: boolean, worldScale
       fragmentShader: `varying vec3 vPos;
         void main(){
           float h = normalize(vPos).y;
-          vec3 zenith = vec3(0.42, 0.64, 0.90);
-          vec3 horizon = vec3(0.80, 0.88, 0.78);
-          vec3 warm = vec3(0.98, 0.86, 0.62);
+          vec3 zenith = vec3(0.33, 0.66, 0.98);
+          vec3 horizon = vec3(0.72, 0.88, 1.0);
+          vec3 warm = vec3(1.0, 0.96, 0.75);
           float lift = smoothstep(-0.08, 0.45, h);
           vec3 col = mix(horizon, zenith, lift);
           float sun = pow(max(0.0, dot(normalize(vPos), normalize(vec3(0.45, 0.32, 0.15)))), 36.0);
@@ -438,8 +438,8 @@ export function dressMeadow(scene: THREE.Scene, castShadows: boolean, worldScale
   );
   scene.add(sky);
 
-  const sun = new THREE.DirectionalLight("#fff1d2", 1.35);
-  sun.castShadow = castShadows;
+  const sun = new THREE.DirectionalLight("#fff7e4", 2.15);
+  sun.castShadow = false;
   sun.shadow.mapSize.set(castShadows && window.innerWidth >= 820 ? 1024 : 512, castShadows && window.innerWidth >= 820 ? 1024 : 512);
   sun.shadow.camera.near = 1;
   sun.shadow.camera.far = 80;
@@ -457,7 +457,7 @@ export function dressMeadow(scene: THREE.Scene, castShadows: boolean, worldScale
     const camera = scene.userData.viewCamera as THREE.Camera | undefined;
     if (!camera) return;
     sky.position.copy(camera.position);
-    sun.position.set(camera.position.x + 14, 26, camera.position.z + 6);
+    sun.position.set(camera.position.x + 18, 42, camera.position.z + 8);
     sunTarget.position.set(camera.position.x, groundY, camera.position.z);
     const life = scene.userData.life as { clouds: THREE.Mesh[]; birds: THREE.Mesh[]; butterflies: THREE.Mesh[]; leaves: THREE.Mesh[] } | undefined;
     if (!life) return;

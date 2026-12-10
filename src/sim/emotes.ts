@@ -7,15 +7,18 @@ export interface EmoteDef {
 }
 
 export const EMOTES: EmoteDef[] = [
+  { id: "wave", label: "Wave", bubble: "👋", loop: false, ms: 2200 },
+  { id: "cheer", label: "Cheer", bubble: "🙌", loop: false, ms: 1800 },
+  { id: "wiggle", label: "Wiggle Dance", bubble: "🐍", loop: true, ms: 0 },
+  { id: "robot", label: "Robot Dance", bubble: "🤖", loop: true, ms: 0 },
+  { id: "chicken", label: "Chicken Dance", bubble: "🐔", loop: true, ms: 0 },
+  { id: "spin", label: "Spin", bubble: "🌀", loop: true, ms: 0 },
+  { id: "swing", label: "Swing Swing", bubble: "🤸", loop: true, ms: 0 },
+  { id: "noodle", label: "Noodle Dance", bubble: "🍜", loop: true, ms: 0 },
   { id: "dance", label: "Dance", bubble: "💃", loop: true, ms: 0 },
-  { id: "chicken", label: "Chicken", bubble: "🐔", loop: true, ms: 0 },
-  { id: "noodle", label: "Noodle", bubble: "〰️", loop: true, ms: 0 },
-  { id: "wave", label: "Wave", bubble: "👋", loop: false, ms: 1600 },
   { id: "flex", label: "Flex", bubble: "💪", loop: true, ms: 0 },
-  { id: "spin", label: "Spin", bubble: "🌀", loop: false, ms: 1400 },
   { id: "bow", label: "Bow", bubble: "🙇", loop: false, ms: 1400 },
-  { id: "laugh", label: "Laugh", bubble: "ha ha", loop: false, ms: 1600 },
-  { id: "cheer", label: "Cheer", bubble: "🎉", loop: false, ms: 1500 },
+  { id: "laugh", label: "Laugh", bubble: "😄", loop: false, ms: 1600 },
   { id: "sit", label: "Sit", bubble: "🪑", loop: true, ms: 0 },
 ];
 

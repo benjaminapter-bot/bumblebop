@@ -59,6 +59,11 @@ function chunksOf(text: string): string[] {
   return parts.length ? parts : [clean];
 }
 
+export function speakLines(lines: string[], who?: string) {
+  const text = lines.map((line) => line.trim()).filter(Boolean).join(". ");
+  speak(text, who);
+}
+
 export function speak(text: string, who?: string) {
   if (typeof window === "undefined" || !window.speechSynthesis) return;
   const chunks = chunksOf(text);

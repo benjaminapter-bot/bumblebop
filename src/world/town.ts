@@ -2,6 +2,8 @@ import * as THREE from "three";
 import { TILE } from "./map";
 import { groundAt } from "./terrain";
 import townData from "./brighton.json";
+import { joinJunction, placeShopLots } from "./shopLots";
+import { findCrossings, isMainRoad, streetSignName } from "./streets";
 
 const WORLD_SCALE = 0.125;
 const WALLS = ["#f7e7c6", "#f3d2e4", "#e4d7f7", "#d7efe4", "#fde8c8", "#f7d7cf", "#e7eefc"];
@@ -30,41 +32,192 @@ function box(w: number, h: number, d: number, color: string, x = 0, y = 0, z = 0
   return mesh;
 }
 
-function addRoads(scene: THREE.Scene) {
-  const buckets = [
-    { positions: [] as number[], indices: [] as number[], color: "#6e7278", lift: 0.08 },
-    { positions: [] as number[], indices: [] as number[], color: "#8a8478", lift: 0.07 },
-    { positions: [] as number[], indices: [] as number[], color: "#c4a06a", lift: 0.05 },
-  ];
-  for (const road of townData.roads) {
-    const bucket = road.r >= 2 ? buckets[0] : road.r === 3 ? buckets[2] : buckets[1];
-    const half = (road.r === 2 ? 0.85 : road.r === 1 ? 0.6 : road.r === 3 ? 0.28 : 0.4) * TILE * WORLD_SCALE;
-    const base = bucket.positions.length / 3;
-    for (let i = 0; i < road.p.length; i += 1) {
-      const prev = road.p[Math.max(0, i - 1)];
-      const next = road.p[Math.min(road.p.length - 1, i + 1)];
-      let dx = next[0] - prev[0];
-      let dy = next[1] - prev[1];
-      const len = Math.hypot(dx, dy) || 1;
-      dx /= len;
-      dy /= len;
-      const point = worldOf(road.p[i][0], road.p[i][1], bucket.lift);
-      const ox = -dy * half;
-      const oz = dx * half;
-      bucket.positions.push(point.x + ox, point.y, point.z + oz, point.x - ox, point.y, point.z - oz);
-    }
-    for (let i = 0; i < road.p.length - 1; i += 1) {
-      const a = base + i * 2;
-      bucket.indices.push(a, a + 1, a + 3, a, a + 3, a + 2);
-    }
+function pushRibbon(bucket: { positions: number[]; indices: number[] }, points: number[][], half: number, lift: number) {
+  if (points.length < 2) return;
+  const base = bucket.positions.length / 3;
+  for (let i = 0; i < points.length; i += 1) {
+    const prev = points[Math.max(0, i - 1)];
+    const next = points[Math.min(points.length - 1, i + 1)];
+    let dx = next[0] - prev[0];
+    let dy = next[1] - prev[1];
+    const len = Math.hypot(dx, dy) || 1;
+    dx /= len;
+    dy /= len;
+    const point = worldOf(points[i][0], points[i][1], lift);
+    const ox = -dy * half;
+    const oz = dx * half;
+    bucket.positions.push(point.x + ox, point.y, point.z + oz, point.x - ox, point.y, point.z - oz);
   }
-  for (const bucket of buckets) {
+  for (let i = 0; i < points.length - 1; i += 1) {
+    const a = base + i * 2;
+    bucket.indices.push(a, a + 1, a + 3, a, a + 3, a + 2);
+  }
+}
+
+function offsetLine(points: number[][], shift: number): number[][] {
+  return points.map((point, index) => {
+    const prev = points[Math.max(0, index - 1)];
+    const next = points[Math.min(points.length - 1, index + 1)];
+    let dx = next[0] - prev[0];
+    let dy = next[1] - prev[1];
+    const len = Math.hypot(dx, dy) || 1;
+    dx /= len;
+    dy /= len;
+    return [point[0] + -dy * shift, point[1] + dx * shift];
+  });
+}
+
+function addRoads(scene: THREE.Scene) {
+  const layers = {
+    walk: { positions: [] as number[], indices: [] as number[] },
+    curb: { positions: [] as number[], indices: [] as number[] },
+    asphalt: { positions: [] as number[], indices: [] as number[] },
+    white: { positions: [] as number[], indices: [] as number[] },
+    yellow: { positions: [] as number[], indices: [] as number[] },
+    trail: { positions: [] as number[], indices: [] as number[] },
+  };
+  const roads = joinJunction(townData.roads, townData.center);
+  for (const road of roads) {
+    if (!road.n || road.p.length < 2) continue;
+    if (road.r === 3) {
+      pushRibbon(layers.trail, road.p, 0.28 * TILE * WORLD_SCALE, 0.05);
+      continue;
+    }
+    const main = isMainRoad(road.n, road.r);
+    const half = (main ? 0.9 : 0.42) * TILE * WORLD_SCALE;
+    const walk = half + (main ? 0.28 : 0.16);
+    pushRibbon(layers.walk, road.p, walk, 0.12);
+    pushRibbon(layers.curb, road.p, half + 0.06, 0.16);
+    pushRibbon(layers.asphalt, road.p, half, 0.2);
+    const edge = (half - 0.08) / (TILE * WORLD_SCALE);
+    pushRibbon(layers.white, offsetLine(road.p, edge), 0.035, 0.24);
+    pushRibbon(layers.white, offsetLine(road.p, -edge), 0.035, 0.24);
+    if (main) pushRibbon(layers.yellow, road.p, 0.16, 0.28);
+  }
+  const paint: [keyof typeof layers, string][] = [
+    ["walk", "#e7e2d4"],
+    ["curb", "#b7b1a4"],
+    ["asphalt", "#2c3138"],
+    ["white", "#f7f7f4"],
+    ["yellow", "#f2c14b"],
+    ["trail", "#c4a06a"],
+  ];
+  for (const [key, color] of paint) {
+    const bucket = layers[key];
     if (!bucket.indices.length) continue;
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.Float32BufferAttribute(bucket.positions, 3));
     geometry.setIndex(bucket.indices);
-    const mesh = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ color: bucket.color }));
-    scene.add(mesh);
+    const material = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide });
+    scene.add(new THREE.Mesh(geometry, material));
+  }
+  addCrossings(scene, roads);
+}
+
+const signTextures = new Map<string, THREE.CanvasTexture>();
+
+function signBoard(text: string, fill: string, ink: string) {
+  const key = `${fill}|${ink}|${text}`;
+  const cached = signTextures.get(key);
+  if (cached) return cached;
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 128;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    ctx.fillStyle = fill;
+    ctx.fillRect(0, 0, 512, 128);
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 10;
+    ctx.strokeRect(6, 6, 500, 116);
+    ctx.fillStyle = ink;
+    ctx.font = "bold 64px Georgia, serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, 256, 68);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  signTextures.set(key, texture);
+  return texture;
+}
+
+function poleSign(scene: THREE.Scene, x: number, y: number, yaw: number, texture: THREE.Texture, wide: number, tall: number, height: number) {
+  const spot = worldOf(x, y, 0);
+  const group = new THREE.Group();
+  group.position.copy(spot);
+  group.rotation.y = yaw;
+  group.add(box(0.08, height, 0.08, "#cfd4d8", 0, height / 2, 0));
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(wide, tall), new THREE.MeshBasicMaterial({ map: texture }));
+  board.position.y = height - 0.15;
+  group.add(board);
+  const back = board.clone();
+  back.rotation.y = Math.PI;
+  group.add(back);
+  scene.add(group);
+}
+
+function addCrossings(scene: THREE.Scene, roads: { n: string; r: number; p: number[][] }[]) {
+  const crossings = findCrossings(roads);
+  for (const crossing of crossings) {
+    const names = [...new Set(crossing.roads.map((road) => road.name))].slice(0, 2);
+    const curb = crossing.roads[0];
+    const ox = -curb.ty * 0.95;
+    const oy = curb.tx * 0.95;
+    names.forEach((name, index) => {
+      const road = crossing.roads.find((entry) => entry.name === name) ?? curb;
+      poleSign(
+        scene,
+        crossing.x + ox,
+        crossing.y + oy,
+        Math.atan2(road.tx, road.ty),
+        signBoard(streetSignName(name), "#146b45", "#ffffff"),
+        1.55,
+        0.4,
+        2.25 - index * 0.48,
+      );
+    });
+    const mains = crossing.roads.filter((road) => isMainRoad(road.name, road.rank));
+    const sides = crossing.roads.filter((road) => !isMainRoad(road.name, road.rank));
+    if (mains.length && sides.length) {
+      const side = sides[0];
+      poleSign(
+        scene,
+        crossing.x + side.tx * 1.35,
+        crossing.y + side.ty * 1.35,
+        Math.atan2(side.tx, side.ty),
+        signBoard("STOP", "#d23b3b", "#ffffff"),
+        0.55,
+        0.55,
+        1.7,
+      );
+    }
+    if (mains.length >= 2) {
+      const spot = worldOf(crossing.x, crossing.y, 0);
+      for (const [ox, oz] of [[0.9, 0.9], [-0.9, 0.9]] as const) {
+        const light = new THREE.Group();
+        light.position.set(spot.x + ox, spot.y, spot.z + oz);
+        light.add(box(0.07, 1.7, 0.07, "#4a4038", 0, 0.85, 0));
+        const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.36, 0.16), new THREE.MeshBasicMaterial({ color: "#2a2a2a" }));
+        lamp.position.y = 1.7;
+        const red = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 6), new THREE.MeshBasicMaterial({ color: "#e05a4a" }));
+        red.position.y = 1.82;
+        const green = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 6), new THREE.MeshBasicMaterial({ color: "#67b36a" }));
+        green.position.y = 1.58;
+        light.add(lamp, red, green);
+        scene.add(light);
+      }
+      for (let stripe = -2; stripe <= 2; stripe += 1) {
+        const band = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.02, 0.55), new THREE.MeshBasicMaterial({ color: "#f7f7f4" }));
+        band.position.set(spot.x + stripe * 0.22, spot.y + 0.13, spot.z);
+        scene.add(band);
+      }
+    }
+  }
+  for (const place of townData.places) {
+    if (!/high school|middle school/i.test(place.n)) continue;
+    poleSign(scene, place.x + 1.4, place.y, 0, signBoard("SCHOOL", "#d6e27a", "#2a1840"), 0.9, 0.7, 1.8);
+    poleSign(scene, place.x - 1.4, place.y + 0.4, 0.4, signBoard("SPEED  30", "#ffffff", "#2a1840"), 0.7, 0.9, 1.8);
   }
 }
 
@@ -180,17 +333,12 @@ function signTexture(name: string) {
   return texture;
 }
 
-function addStorefront(scene: THREE.Scene, name: string, x: number, y: number) {
-  const away = Math.hypot(x - townData.center.x, y - townData.center.y) || 1;
-  const pull = Math.max(2.4, away);
-  const placedX = townData.center.x + ((x - townData.center.x) / away) * pull;
-  const placedY = townData.center.y + ((y - townData.center.y) / away) * pull;
-  const spot = worldOf(placedX, placedY, 0);
-  const center = worldOf(townData.center.x, townData.center.y, 0);
+function addStorefront(scene: THREE.Scene, name: string, x: number, y: number, yaw: number) {
+  const spot = worldOf(x, y, 0);
   const shop = new THREE.Group();
   shop.position.copy(spot);
-  shop.rotation.y = Math.atan2(center.x - spot.x, center.z - spot.z);
-  const wall = WALLS[hashName(name) % WALLS.length];
+  shop.rotation.y = yaw;
+  const wall = ["#a15a45", "#8d4e3a", "#c47b5a", "#d7c4a8", "#b co".includes("x") ? "#b56a4a" : "#b56a4a", "#e4d2b0"][hashName(name) % 5];
   const awning = AWNINGS[hashName(name) % AWNINGS.length];
   shop.add(box(1.7, 2.15, 1.25, wall, 0, 1.08, 0));
   shop.add(box(1.85, 0.16, 1.4, "#f7f1e4", 0, 2.2, 0));
@@ -208,9 +356,10 @@ function addStorefront(scene: THREE.Scene, name: string, x: number, y: number) {
 }
 
 function addShops(scene: THREE.Scene) {
-  const near = townData.shops.filter((shop) => Math.hypot(shop.x - townData.center.x, shop.y - townData.center.y) < 16);
-  const far = townData.shops.filter((shop) => Math.hypot(shop.x - townData.center.x, shop.y - townData.center.y) >= 16);
-  for (const shop of near) addStorefront(scene, shop.n, shop.x, shop.y);
+  const lots = placeShopLots(townData.shops, joinJunction(townData.roads, townData.center));
+  const near = lots.filter((shop) => Math.hypot(shop.x - townData.center.x, shop.y - townData.center.y) < 16);
+  const far = lots.filter((shop) => Math.hypot(shop.x - townData.center.x, shop.y - townData.center.y) >= 16);
+  for (const shop of near) addStorefront(scene, shop.n, shop.x, shop.y, shop.yaw);
   if (!far.length) return;
   const dummy = new THREE.Object3D();
   const body = new THREE.InstancedMesh(new THREE.BoxGeometry(1.5, 1.8, 1.1), new THREE.MeshLambertMaterial({ color: "#ffffff" }), far.length);
@@ -236,7 +385,7 @@ function addSidewalks(scene: THREE.Scene) {
   const indices: number[] = [];
   const trees: THREE.Object3D[] = [];
   const dummy = new THREE.Object3D();
-  for (const road of townData.roads) {
+  for (const road of joinJunction(townData.roads, townData.center)) {
     if (road.r < 1 || road.r === 3) continue;
     const close = road.p.some((point) => Math.hypot(point[0] - townData.center.x, point[1] - townData.center.y) < 18);
     if (!close) continue;

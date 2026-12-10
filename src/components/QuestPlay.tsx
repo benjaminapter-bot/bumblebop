@@ -7,7 +7,8 @@ import { neededToPass, sessionQuestions, strikesNeeded } from "../game/logic";
 import { hazardsAt } from "../sim/hazards";
 import { Avatar } from "./Avatar";
 import { protectorFor } from "../data/parts";
-import { speak } from "../speech";
+import { speak, speakLines } from "../speech";
+import { iconFor } from "../game/icons";
 
 export function QuestPlay({ questId }: { questId: string }) {
   const game = useGame();
@@ -23,6 +24,20 @@ export function QuestPlay({ questId }: { questId: string }) {
     setChoice(undefined);
     setText("");
   }, [session?.questionIndex, session?.phase]);
+
+  useEffect(() => {
+    if (!session || !quest) return;
+    if (session.phase === "lesson") speakLines([quest.title, quest.lesson[0] ?? "Listen, then pick a picture."]);
+    if ((session.phase === "quiz" || session.phase === "retry") && questionList[session.questionIndex]) {
+      const asked = questionList[session.questionIndex];
+      const lines = [asked.prompt];
+      if (asked.type === "mc") asked.choices.forEach((choice, index) => lines.push(`Number ${index + 1}. ${choice}`));
+      speakLines(lines);
+    }
+    if (session.phase === "feedback" && session.feedback) {
+      speakLines([session.feedback.correct ? "Yes!" : "Try again!", session.feedback.explanation]);
+    }
+  }, [session?.phase, session?.questionIndex, session?.feedback?.explanation, quest?.id]);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -153,22 +168,28 @@ export function QuestPlay({ questId }: { questId: string }) {
             {quest.elite && <span>About {strikesNeeded(session)} more true answers</span>}
           </div>
           {session.phase === "retry" && <p className="retry-banner">Second chance — this miss is not final. Try once more.</p>}
-          <h2>{question.prompt}</h2>
+          <h2><span className="choice-icon" aria-hidden="true">{iconFor(question.prompt)}</span> {question.prompt}</h2>
+          <button className="btn" type="button" onClick={() => {
+            const lines = [question.prompt];
+            if (question.type === "mc") question.choices.forEach((choiceText, index) => lines.push(`Number ${index + 1}. ${choiceText}`));
+            speakLines(lines);
+          }}>🔊 Hear it again</button>
           {question.type === "mc" ? (
-            <div className="choices">
+            <div className="choices picture-choices">
               {question.choices.map((label, index) => {
                 const gone = (session.eliminated[question.id] ?? []).includes(index);
                 return (
                   <button
-                    key={label}
+                    key={`${question.id}-${index}`}
                     type="button"
                     data-testid={`choice-${index}`}
                     className={choice === index ? "choice on" : "choice"}
                     disabled={gone}
                     onClick={() => setChoice(index)}
                   >
-                    <em>{index + 1}</em>
-                    {gone ? "Dismissed" : label}
+                    <span className="choice-icon" aria-hidden="true">{gone ? "🚫" : iconFor(label)}</span>
+                    <span className="choice-words">{gone ? "Not this one" : label}</span>
+                    <span className="mini-speaker" role="button" aria-label={`Hear ${label}`} onClick={(event) => { event.stopPropagation(); speak(label); }}>🔊</span>
                   </button>
                 );
               })}
